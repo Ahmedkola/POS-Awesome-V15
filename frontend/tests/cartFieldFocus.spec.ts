@@ -10,10 +10,25 @@ import {
 	focusCartGridRow,
 	focusCartItemField,
 	getAdjacentCartGridColumnKey,
+	getCartEnterTarget,
 	getNavigableCartColumnKeys,
 	resolveCounterGridKeyboardCommand,
 	shouldDelegateCartGridKeyToEditor,
 } from "../src/posapp/utils/cartFieldFocus";
+
+describe("cashier Enter sequence", () => {
+	it("moves quantity straight to an available rate editor", () => {
+		expect(getCartEnterTarget("qty", true)).toBe("rate");
+	});
+	it("returns to search when rate is disabled, locked, or hidden", () => {
+		expect(getCartEnterTarget("qty", false)).toBe("search");
+	});
+	it("returns to search after rate and leaves other field navigation intact", () => {
+		expect(getCartEnterTarget("rate", true)).toBe("search");
+		expect(getCartEnterTarget("uom", true)).toBeNull();
+		expect(getCartEnterTarget("discount_amount", true)).toBeNull();
+	});
+});
 
 const gridKey = (
 	key: string,

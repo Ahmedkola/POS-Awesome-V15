@@ -392,6 +392,11 @@ const isSearchNavigationBoundary = (event: KeyboardEvent) => {
 
 const handleTableKeydown = (event: KeyboardEvent) => {
 	if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(event.key)) {
+		if (event.repeat || event.isComposing) {
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			return;
+		}
 		if (isSearchNavigationBoundary(event)) {
 			event.preventDefault();
 			event.stopImmediatePropagation();
@@ -402,6 +407,8 @@ const handleTableKeydown = (event: KeyboardEvent) => {
 			(event.currentTarget as HTMLElement | null)?.focus?.({ preventScroll: true });
 		}
 		emit("navigation-key", event);
+		event.preventDefault();
+		event.stopImmediatePropagation();
 		return;
 	}
 	if (event.key !== "Enter" && event.key !== " ") return;
@@ -472,6 +479,7 @@ const syncRenderedHighlight = async () => {
 	const activeCode = String(props.highlightedItemCode || "");
 	const activeIndex = tableItems.value.findIndex((item) => String(item?.item_code || "") === activeCode);
 	await nextTick();
+	if (activeCode !== String(props.highlightedItemCode || "")) return;
 	const root = getTableRoot() as HTMLElement | null;
 	if (!root?.querySelectorAll) return;
 	let activeRow = applyRenderedHighlight(root, activeCode);
@@ -479,6 +487,7 @@ const syncRenderedHighlight = async () => {
 		tableRef.value?.scrollToIndex?.(activeIndex);
 		await nextTick();
 		await waitForAnimationFrame();
+		if (activeCode !== String(props.highlightedItemCode || "")) return;
 		activeRow = applyRenderedHighlight(root, activeCode);
 	}
 	if (activeRow) keepRowInsideTableViewport(root, activeRow);

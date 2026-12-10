@@ -119,23 +119,18 @@ async function advanceEditableRowByKeyboard(
 	quantity: string,
 ) {
 	const qty = cartRow.locator('[data-column-key="qty"] input');
-	const discountPercentage = cartRow.locator(
-		'[data-column-key="discount_percentage"] input',
-	);
-	const discountAmount = cartRow.locator(
-		'[data-column-key="discount_amount"] input',
-	);
+	const rateDisplay = cartRow.locator('[data-pos-keyboard-target="cart-rate"]');
+	const canEditRate = await rateDisplay.count() > 0 &&
+		await rateDisplay.getAttribute("aria-disabled") !== "true";
 
 	await expect(qty).toBeFocused();
 	await page.keyboard.press("Control+A");
 	await page.keyboard.type(quantity);
 	await page.keyboard.press("Enter");
-	await expect(discountPercentage).toBeFocused({ timeout: 15_000 });
-
-	await page.keyboard.press("Enter");
-	await expect(discountAmount).toBeFocused({ timeout: 15_000 });
-
-	await page.keyboard.press("Enter");
+	if (canEditRate) {
+		await expect(cartRow.locator('[data-column-key="rate"] input')).toBeFocused({ timeout: 15_000 });
+		await page.keyboard.press("Enter");
+	}
 	await expect(page.getByTestId("counter-grid-item-entry")).toBeFocused({
 		timeout: 15_000,
 	});

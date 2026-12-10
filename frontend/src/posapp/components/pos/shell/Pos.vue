@@ -166,6 +166,7 @@
 				:price-list="posProfile?.selling_price_list"
 			/>
 		</section>
+		<PosShortcutStrip v-if="!dialog" :rate-editing-enabled="!!posProfile?.posa_allow_user_to_edit_rate" />
 		<div v-if="showBottomDock" ref="mobileDock" class="mobile-pos-stack">
 			<div class="mobile-sale-dock">
 				<div class="mobile-sale-dock__copy">
@@ -286,6 +287,7 @@
 import ItemsSelector from "../items/ItemsSelector.vue";
 import Invoice from "../Invoice.vue";
 import CounterGridHealthStrip from "./CounterGridHealthStrip.vue";
+import PosShortcutStrip from "./PosShortcutStrip.vue";
 import OpeningDialog from "../shift/OpeningDialog.vue";
 import Payments from "../Payments.vue";
 import PosOffers from "../offers/PosOffers.vue";
@@ -676,7 +678,7 @@ export default {
 				? Math.max(bottomDockHeight.value, fallbackBottomSpace)
 				: fallbackBottomSpace;
 			return {
-				"--bottom-safe-space": `${effectiveBottomSpace}px`,
+				"--bottom-safe-space": `${effectiveBottomSpace + 34}px`,
 			};
 		});
 		const handleAdditionalDiscountUpdate = (value) => {
@@ -905,6 +907,7 @@ export default {
 		ItemsSelector,
 		Invoice,
 		CounterGridHealthStrip,
+		PosShortcutStrip,
 		OpeningDialog,
 		Payments,
 		Drafts,
@@ -987,6 +990,25 @@ export default {
 	min-width: 0;
 }
 
+.pos-main-container :deep(.v-btn:not(.v-btn--icon)) {
+	font-size: 0.875rem;
+	font-weight: 600;
+	letter-spacing: normal;
+	text-transform: none;
+	min-height: 36px;
+}
+
+.pos-main-container :deep(.v-field__input) {
+	font-size: 0.875rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.pos-main-container :deep(button:focus-visible),
+.pos-main-container :deep(input:focus-visible) {
+	outline: 2px solid rgb(var(--v-theme-primary));
+	outline-offset: 2px;
+}
+
 .pos-main-container--counter-grid {
 	--counter-rugged-navy: #09253d;
 	--counter-rugged-navy-raised: #174a70;
@@ -999,6 +1021,8 @@ export default {
 	--counter-rugged-surface: var(--pos-card-bg);
 	--counter-rugged-muted: var(--pos-surface-muted);
 	padding: 0;
+	padding-bottom: calc(34px + env(safe-area-inset-bottom));
+	box-sizing: border-box;
 	height: calc(100vh - 64px);
 	height: calc(100dvh - 64px);
 	min-height: 0;
@@ -1132,7 +1156,7 @@ export default {
 	position: fixed;
 	left: max(10px, env(safe-area-inset-left));
 	right: max(10px, env(safe-area-inset-right));
-	bottom: max(10px, env(safe-area-inset-bottom));
+	bottom: calc(44px + env(safe-area-inset-bottom));
 	display: flex;
 	flex-direction: column;
 	gap: 10px;

@@ -871,6 +871,12 @@ const handlePharmacyResultBoundary = (event: KeyboardEvent) => {
 };
 
 const handlePharmacyResultNavigation = (event: KeyboardEvent) => {
+	if (event.defaultPrevented) return;
+	if (event.repeat || event.isComposing) {
+		event.preventDefault();
+		event.stopImmediatePropagation();
+		return;
+	}
 	const direction = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
 	if (!alternateMode.value && direction !== 0 && itemSelection.isResultNavigationBoundary(direction)) {
 		handlePharmacyResultBoundary(event);
@@ -1446,7 +1452,10 @@ onMounted(async () => {
 			if (props.presentation !== "counter-grid-dialog") clearSearch();
 		},
 		focusItemSearch: () => {
-			if (props.presentation !== "counter-grid-dialog") {
+			if (
+				props.presentation !== "counter-grid-dialog" &&
+				!shouldFocusCartQtyAfterItemAdd(pos_profile.value)
+			) {
 				itemsSelectorFocus.focusItemSearch();
 			}
 		},
@@ -1801,7 +1810,14 @@ const onEnter = (e) => {
 	}
 	itemsSelectorSearch.onEnter(e);
 };
-const handleSearchKeydown = (e) => itemsSelectorFocus.handleSearchKeydown(e);
+const handleSearchKeydown = (e) => {
+	if (props.presentation === "counter-grid-dialog" && !e.altKey &&
+		(e.key === "ArrowDown" || e.key === "ArrowUp")) {
+		handlePharmacyResultNavigation(e);
+		return;
+	}
+	itemsSelectorFocus.handleSearchKeydown(e);
+};
 const handleSearchPaste = (e) => itemsSelectorFocus.handleSearchPaste(e);
 const searchItems = (term) => itemsIntegration.searchItems(term);
 const get_items = (force = false) => itemsIntegration.get_items(force);

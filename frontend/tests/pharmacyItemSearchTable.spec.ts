@@ -142,6 +142,17 @@ describe("PharmacyItemSearchTable active result", () => {
 		);
 	});
 
+	it("does not restore an old highlight when navigation changes during an async render", async () => {
+		const wrapper = mountTable();
+		await flushPromises();
+		const staleRender = (wrapper.vm as any).syncRenderedHighlight();
+		await wrapper.setProps({ highlightedItemCode: "A3106" });
+		await staleRender;
+		expect(row(wrapper, "02017").attributes("aria-selected")).toBe("false");
+		expect(row(wrapper, "A3106").attributes("aria-selected")).toBe("true");
+		wrapper.unmount();
+	});
+
 	it("emits a terminal boundary before table handlers can trap focus on the last result", async () => {
 		const onNavigationBoundary = vi.fn();
 		const onNavigationKey = vi.fn();
@@ -178,6 +189,8 @@ describe("PharmacyItemSearchTable active result", () => {
 			onNavigationKey,
 		});
 		await flushPromises();
+		const downstreamKeydown = vi.fn();
+		wrapper.get("table").element.addEventListener("keydown", downstreamKeydown);
 		const event = new KeyboardEvent("keydown", {
 			key: "ArrowDown",
 			bubbles: true,
@@ -188,6 +201,22 @@ describe("PharmacyItemSearchTable active result", () => {
 
 		expect(onNavigationKey).toHaveBeenCalledOnce();
 		expect(onNavigationBoundary).not.toHaveBeenCalled();
+		expect(downstreamKeydown).not.toHaveBeenCalled();
+		expect(event.defaultPrevented).toBe(true);
+	});
+
+	it("ignores held-arrow repeats at the last row instead of jumping back to search", async () => {
+		const onNavigationBoundary = vi.fn();
+		const onNavigationKey = vi.fn();
+		const wrapper = mountTable({ highlightedItemCode: "A3106", onNavigationBoundary, onNavigationKey });
+		await flushPromises();
+		const event = new KeyboardEvent("keydown", {
+			key: "ArrowDown", repeat: true, bubbles: true, cancelable: true,
+		});
+		row(wrapper, "A3106").element.dispatchEvent(event);
+		expect(onNavigationBoundary).not.toHaveBeenCalled();
+		expect(onNavigationKey).not.toHaveBeenCalled();
+		expect(event.defaultPrevented).toBe(true);
 	});
 
 	it("keeps a stable focus target while virtual Home and End navigation rerenders rows", async () => {

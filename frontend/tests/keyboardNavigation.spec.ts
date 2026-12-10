@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+	claimArrowKeyPress,
 	collectKeyboardTargets,
 	focusFirstKeyboardTarget,
 	isEditableElement,
@@ -33,6 +34,14 @@ const keydown = (key: string) =>
 	});
 
 describe("keyboardNavigation", () => {
+	it("claims an arrow once across item and cart handlers without delaying the next press", () => {
+		const event = keydown("ArrowDown");
+		expect(claimArrowKeyPress(event)).toBe(true);
+		expect(claimArrowKeyPress(event)).toBe(false);
+		expect(claimArrowKeyPress(keydown("ArrowDown"))).toBe(true);
+		expect(claimArrowKeyPress(new KeyboardEvent("keydown", { key: "ArrowDown", repeat: true }))).toBe(false);
+		expect(claimArrowKeyPress(new KeyboardEvent("keydown", { key: "ArrowDown", isComposing: true }))).toBe(false);
+	});
 	afterEach(() => {
 		document.body.innerHTML = "";
 		vi.restoreAllMocks();

@@ -182,6 +182,7 @@ import {
 	activateCartGridCell,
 	ensureCartGridRowRendered,
 	getAdjacentCartGridColumnKey,
+	getCartEnterTarget,
 	getCartGridCellTarget,
 	focusCartItemField,
 	focusCartGridCell,
@@ -195,7 +196,7 @@ import {
 	type CartFieldFocusOptions,
 	type CartShortcutField,
 } from "../../../utils/cartFieldFocus";
-import { isEditableElement } from "../../../utils/keyboardNavigation";
+import { claimArrowKeyPress, isEditableElement } from "../../../utils/keyboardNavigation";
 import "./items-table-styles.css";
 
 // Global declarations for Frappe
@@ -499,6 +500,23 @@ const getAvailableKeysForRow = (rowIndex: number) =>
 const moveGridEntry = async (delta: number) => {
 	if (gridMode.value !== "cell") {
 		return false;
+	}
+	if (delta > 0) {
+		const target = getCartEnterTarget(
+			activeCellKey.value,
+			Boolean(getCartGridCellTarget(tableContainer.value, activeRowIndex.value, "rate")),
+		);
+		if (target === "rate") {
+			activeCellKey.value = "rate";
+			await focusActiveGridTarget();
+			return true;
+		}
+		if (target === "search") {
+			deactivateKeyboardGrid();
+			if (props.counterGrid) await focusCounterGridEntry();
+			else eventBus?.emit("focus_item_search");
+			return true;
+		}
 	}
 
 	const keys = getEditableKeysForRow(activeRowIndex.value);
@@ -807,8 +825,7 @@ const clearCounterGridEntry = () => {
 };
 
 const activateGridRow = () => {
-	const item = items.value?.[activeRowIndex.value];
-	return openItemHistory(item);
+	return focusItemField(activeRowIndex.value, "qty");
 };
 
 const activateGridCell = () => {
@@ -1041,6 +1058,26 @@ const handleGridKeydown = (event: KeyboardEvent) => {
 	)
 		return;
 	if (
+		isArrowNavigationKey(event.key) &&
+		!event.defaultPrevented && !event.altKey && !event.ctrlKey && !event.metaKey &&
+		!claimArrowKeyPress(event)
+	) {
+		event.preventDefault();
+		event.stopImmediatePropagation();
+		return;
+	}
+	if (
+		gridMode.value === "inactive" &&
+		(event.key === "ArrowDown" || event.key === "ArrowUp") &&
+		!event.altKey &&
+		!event.ctrlKey &&
+		!event.metaKey &&
+		!event.defaultPrevented &&
+		isEditableElement(event.target as HTMLElement)
+	) {
+		activateGridFromEventTarget(event);
+	}
+	if (
 		props.counterGrid &&
 		gridMode.value === "inactive" &&
 		(event.key === "Home" || event.key === "End" || (event.key === "Enter" && event.shiftKey))
@@ -1061,7 +1098,8 @@ const handleGridKeydown = (event: KeyboardEvent) => {
 		const targetRowIndex = getRowIndexFromEvent(event);
 		const count = items.value?.length || 0;
 		const fallbackRowIndex = event.key === "ArrowDown" ? 0 : count - 1;
-		const rowIndex = targetRowIndex >= 0 ? targetRowIndex : fallbackRowIndex;
+		const rowDelta = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+		const rowIndex = targetRowIndex >= 0 ? clampRowIndex(targetRowIndex + rowDelta) : fallbackRowIndex;
 		const mode = event.key === "ArrowLeft" || event.key === "ArrowRight" ? "cell" : "row";
 		enterKeyboardGrid({
 			rowIndex,
@@ -1128,6 +1166,7 @@ const handleGridKeydown = (event: KeyboardEvent) => {
 	if (gridMode.value === "row") {
 		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
 			event.preventDefault();
+			event.stopImmediatePropagation();
 			moveGridRow(event.key === "ArrowDown" ? 1 : -1);
 			return;
 		}

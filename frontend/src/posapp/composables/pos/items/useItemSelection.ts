@@ -1,4 +1,5 @@
 import { ref } from "vue";
+import { claimArrowKeyPress } from "../../../utils/keyboardNavigation";
 import {
 	findItemIndexByCode,
 	getNextHighlightedIndex,
@@ -360,15 +361,12 @@ export function useItemSelection() {
 		if (!event) return;
 		const key = event.key || "";
 
-		if (key === "ArrowDown") {
+		if (key === "ArrowDown" || key === "ArrowUp") {
 			event.preventDefault();
-			navigateHighlightedItem(1);
-			return true; // handled
-		}
-
-		if (key === "ArrowUp") {
-			event.preventDefault();
-			navigateHighlightedItem(-1);
+			event.stopImmediatePropagation();
+			if (claimArrowKeyPress(event)) {
+				navigateHighlightedItem(key === "ArrowDown" ? 1 : -1);
+			}
 			return true; // handled
 		}
 

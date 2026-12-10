@@ -4,6 +4,36 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useItemSelection } from "../src/posapp/composables/pos/items/useItemSelection";
 
 describe("useItemSelection fly animation", () => {
+	it("moves one row when capture and bubble handlers receive the same arrow event", () => {
+		const selection = useItemSelection();
+		selection.registerContext({
+			displayedItems: Array.from({ length: 5 }, (_, index) => ({ item_code: `ITEM-${index}` })),
+		});
+		selection.highlightFirstItem();
+		const down = new KeyboardEvent("keydown", { key: "ArrowDown", cancelable: true });
+		selection.handleSearchKeydown(down);
+		selection.handleSearchKeydown(down);
+		selection.handleSearchKeydown(down);
+		expect(selection.highlightedIndex.value).toBe(1);
+
+		// A separate immediate press must still work; no time-based debounce.
+		selection.handleSearchKeydown(new KeyboardEvent("keydown", { key: "ArrowDown", cancelable: true }));
+		expect(selection.highlightedIndex.value).toBe(2);
+	});
+
+	it("does not skip rows on auto-repeat and resumes with the next physical press", () => {
+		const selection = useItemSelection();
+		selection.registerContext({
+			displayedItems: Array.from({ length: 5 }, (_, index) => ({ item_code: `ITEM-${index}` })),
+		});
+		selection.highlightFirstItem();
+		for (const repeat of [false, true, true]) {
+			selection.handleSearchKeydown(new KeyboardEvent("keydown", { key: "ArrowDown", repeat, cancelable: true }));
+		}
+		expect(selection.highlightedIndex.value).toBe(1);
+		selection.handleSearchKeydown(new KeyboardEvent("keydown", { key: "ArrowUp", cancelable: true }));
+		expect(selection.highlightedIndex.value).toBe(0);
+	});
 	afterEach(() => {
 		document.body.innerHTML = "";
 	});

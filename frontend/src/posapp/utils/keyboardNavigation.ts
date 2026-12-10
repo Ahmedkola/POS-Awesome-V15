@@ -11,6 +11,14 @@ export const KEYBOARD_TARGET_SELECTOR = [
 ].join(",");
 
 const ARROW_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+const handledArrowPresses = new WeakSet<KeyboardEvent>();
+
+// Event identity, rather than a timer, keeps separate rapid presses responsive.
+export const claimArrowKeyPress = (event: KeyboardEvent) => {
+	if (event.repeat || event.isComposing || handledArrowPresses.has(event)) return false;
+	handledArrowPresses.add(event);
+	return true;
+};
 
 const isHTMLElement = (value: unknown): value is HTMLElement =>
 	value instanceof HTMLElement;

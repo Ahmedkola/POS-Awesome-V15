@@ -68,6 +68,16 @@ export const CART_GRID_DIRECT_EDIT_COLUMNS: CartGridColumnKey[] = [
 	"rate",
 ];
 
+// Enter follows the cashier's fast entry flow. Tab and arrows retain full grid navigation.
+export const getCartEnterTarget = (
+	field: CartGridColumnKey | null,
+	canFocusRate: boolean,
+): "rate" | "search" | null => {
+	if (field === "qty") return canFocusRate ? "rate" : "search";
+	if (field === "rate") return "search";
+	return null;
+};
+
 const NAVIGABLE_COLUMN_SET = new Set<string>(CART_GRID_NAVIGABLE_COLUMNS);
 const DIRECT_EDIT_COLUMN_SET = new Set<string>(CART_GRID_DIRECT_EDIT_COLUMNS);
 
