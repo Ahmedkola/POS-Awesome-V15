@@ -5,7 +5,7 @@ import { defineComponent, h } from "vue";
 import SavedCartRecovery from "../src/posapp/components/pos/invoice/SavedCartRecovery.vue";
 
 describe("saved cart selection", () => {
-	it("shows the saved sale, emits its key and disables adoption over an active cart", async () => {
+	it("handles recovery and dismisses the current notice across background refreshes", async () => {
 		const recover = vi.fn(),
 			refresh = vi.fn();
 		const wrapper = mount(SavedCartRecovery, {
@@ -74,5 +74,17 @@ describe("saved cart selection", () => {
 				.findAll("button")
 				.every((button) => button.attributes("disabled") !== undefined),
 		).toBe(true);
+
+		await wrapper.setProps({ busy: false });
+		const dismiss = wrapper.findAll("button").find((button) => button.text() === "Dismiss")!;
+		await dismiss.trigger("click");
+		expect(wrapper.find('[data-test="restart-cart-recovery"]').exists()).toBe(false);
+		await wrapper.setProps({ candidates: [...wrapper.props("candidates")] });
+		expect(wrapper.find('[data-test="restart-cart-recovery"]').exists()).toBe(false);
+		expect(recover).toHaveBeenCalledOnce();
+		expect(refresh).toHaveBeenCalledOnce();
+
+		await wrapper.setProps({ warning: "Another saved cart needs review." });
+		expect(wrapper.text()).toContain("Another saved cart needs review.");
 	});
 });

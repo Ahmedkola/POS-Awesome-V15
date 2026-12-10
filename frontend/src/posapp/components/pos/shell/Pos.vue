@@ -23,6 +23,7 @@
 			:retain-focus="false"
 			width="96vw"
 			max-width="1480"
+			:aria-label="__('Payment')"
 			scrim="rgba(15, 23, 42, 0.55)"
 			class="payment-dialog"
 			@update:model-value="handlePaymentDialogUpdate"
@@ -1134,6 +1135,13 @@ export default {
 	margin: 0;
 }
 
+.dynamic-main-row :deep(.selection-card),
+.dynamic-main-row :deep(.invoice-main-card) {
+	border: 1px solid var(--pos-border);
+	border-radius: var(--pos-radius-lg);
+	box-shadow: var(--pos-elevation-1);
+}
+
 .dynamic-main-row--phone {
 	align-items: stretch;
 }
@@ -1198,7 +1206,8 @@ export default {
 .mobile-sale-dock__amount {
 	font-size: clamp(1.05rem, 2vw, 1.5rem);
 	line-height: 1.1;
-	color: var(--pos-text-primary);
+	color: var(--pos-primary-variant);
+	font-variant-numeric: tabular-nums;
 }
 
 .mobile-sale-dock__meta {
@@ -1258,6 +1267,16 @@ export default {
 	color: rgb(var(--v-theme-primary));
 }
 
+.mobile-pos-dock__item--pay {
+	background: var(--pos-action-pay);
+	color: #fff;
+}
+
+.mobile-pos-dock__item:focus-visible {
+	outline: 2px solid var(--pos-focus-ring);
+	outline-offset: 2px;
+}
+
 .mobile-pos-dock__item--pay.mobile-pos-dock__item--active {
 	background: rgba(var(--v-theme-success), 0.16);
 	color: rgb(var(--v-theme-success));
@@ -1293,7 +1312,7 @@ export default {
 .mobile-pos-dock__pill {
 	position: absolute;
 	top: 4px;
-	right: 10px;
+	inset-inline-end: 10px;
 	min-width: 18px;
 	height: 18px;
 	padding: 0 5px;

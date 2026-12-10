@@ -6,6 +6,10 @@
 		data-testid="payment-root"
 		:class="['payment-shell', { 'payment-shell--dialog': dialogMode }]"
 	>
+		<header v-if="dialogMode" class="payment-dialog-header">
+			<v-icon icon="mdi-credit-card-outline" aria-hidden="true" />
+			<h2>{{ __("Payment") }}</h2>
+		</header>
 		<v-card
 			:class="[
 				'selection mx-auto my-0 pos-themed-card payment-card',
@@ -21,7 +25,13 @@
 				:aria-label="__('Loading payment details')"
 			></v-progress-linear>
 			<div ref="paymentContainer" class="overflow-y-auto payment-scroll">
-				<div :class="['payment-sections', { 'payment-sections--dialog': dialogMode }]">
+				<div
+					class="payment-sections"
+					:class="{
+						'payment-sections--dialog': dialogMode,
+						'payment-sections--exchange': exchangeSession?.stage === 'sale',
+					}"
+				>
 					<v-alert
 						v-if="exchangeSession?.stage === 'sale'"
 						color="success"
@@ -2500,10 +2510,33 @@ defineExpose({
 }
 
 .payment-shell--dialog {
-	height: calc(100dvh - 48px);
+	height: min(880px, calc(100dvh - 48px));
 	display: flex;
 	flex-direction: column;
+	overflow: hidden;
+	border: 1px solid var(--pos-border);
+	border-radius: var(--pos-radius-lg);
+	background: var(--pos-card-bg);
+	box-shadow: var(--pos-elevation-3);
+}
+
+.payment-dialog-header {
+	display: flex;
+	align-items: center;
 	gap: var(--pos-space-2);
+	padding: 12px 16px;
+	color: var(--pos-text-primary);
+	border-block-end: 1px solid var(--pos-border);
+}
+
+.payment-dialog-header .v-icon {
+	color: var(--pos-primary-variant);
+}
+
+.payment-dialog-header h2 {
+	margin: 0;
+	font-size: 1.125rem;
+	line-height: 1.3;
 }
 
 .payment-card {
@@ -2521,6 +2554,12 @@ defineExpose({
 	margin-top: 0;
 	display: flex;
 	flex-direction: column;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	background: var(--pos-surface-muted) !important;
 }
 
 .payment-scroll {
@@ -2532,6 +2571,10 @@ defineExpose({
 	min-height: 0;
 }
 
+.payment-card--dialog .payment-scroll {
+	overscroll-behavior: contain;
+}
+
 .payment-sections {
 	display: flex;
 	flex-direction: column;
@@ -2541,12 +2584,23 @@ defineExpose({
 .payment-sections--dialog {
 	display: grid;
 	grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-	gap: var(--pos-space-2);
+	gap: var(--pos-space-3);
 	align-items: start;
 	grid-template-areas:
 		"summary adjustments"
 		"methods adjustments"
-		"settlement adjustments"
+		"settlement meta";
+}
+
+.payment-sections--dialog .exchange-payment-banner {
+	grid-area: banner;
+}
+
+.payment-sections--dialog.payment-sections--exchange {
+	grid-template-areas:
+		"banner banner"
+		"summary adjustments"
+		"methods adjustments"
 		"settlement meta";
 }
 
@@ -2661,7 +2715,10 @@ defineExpose({
 }
 
 .payment-footer--dialog {
-	margin-top: 0;
+	position: static;
+	padding: 8px 12px;
+	border-block-start: 1px solid var(--pos-border);
+	background: var(--pos-card-bg);
 }
 
 :deep(.payment-footer--dialog .cards) {
@@ -2776,7 +2833,7 @@ defineExpose({
 	}
 
 	.payment-sections--dialog {
-		grid-template-columns: 1fr;
+		display: flex;
 	}
 
 	:deep(.payment-shell--dialog .payment-methods) {

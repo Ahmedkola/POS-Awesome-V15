@@ -1,6 +1,6 @@
 <template>
 	<v-alert
-		v-if="candidates.length || warning"
+		v-if="(candidates.length || warning) && noticeKey !== dismissedNotice"
 		type="info"
 		variant="tonal"
 		data-test="restart-cart-recovery"
@@ -32,12 +32,29 @@
 		<v-btn variant="text" size="small" :disabled="busy" @click="$emit('refresh')">{{
 			__("Refresh saved carts")
 		}}</v-btn>
+		<v-btn
+			variant="text"
+			size="small"
+			:disabled="busy"
+			@click="dismissedNotice = noticeKey"
+		>
+			{{ __("Dismiss") }}
+		</v-btn>
 	</v-alert>
 </template>
 
 <script setup lang="ts">
+import { computed, ref } from "vue";
 import type { RestartCartCandidate } from "../../../utils/cartRecovery";
-defineProps<{ candidates: RestartCartCandidate[]; warning: string; busy: boolean; hasItems: boolean }>();
+const props = defineProps<{ candidates: RestartCartCandidate[]; warning: string; busy: boolean; hasItems: boolean }>();
 defineEmits<{ (event: "recover", key: string): void; (event: "refresh"): void }>();
+// Background refreshes recreate the list, so compare saved carts by identity and timestamp.
+const dismissedNotice = ref<string>();
+const noticeKey = computed(() =>
+	JSON.stringify([
+		props.warning,
+		props.candidates.map(({ key, snapshot }) => JSON.stringify([key, snapshot.saved_at])).sort(),
+	]),
+);
 const __ = window.__ || ((text: string) => text);
 </script>
