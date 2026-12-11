@@ -1,5 +1,6 @@
 const path = require("path");
 const { app, BrowserWindow, ipcMain, net, shell, Menu } = require("electron");
+const { installWindowPolicy } = require("./window-policy");
 
 const DEFAULT_PATH = "/app/posapp";
 
@@ -97,10 +98,7 @@ function createWindow() {
 		show: false,
 	});
 
-	mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-		shell.openExternal(url);
-		return { action: "deny" };
-	});
+	installWindowPolicy(mainWindow.webContents, shell);
 
 	mainWindow.webContents.on("did-fail-load", (_event, errorCode) => {
 		if (errorCode === -3) {
