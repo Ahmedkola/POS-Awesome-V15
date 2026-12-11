@@ -22,17 +22,7 @@
 		>
 			{{ __("Drafts") }}
 		</v-btn>
-		<v-btn
-			variant="tonal"
-			prepend-icon="mdi-folder-search-outline"
-			class="counter-grid-action"
-			data-pos-keyboard-target="invoice-action"
-			data-testid="invoice-action-management"
-			:loading="invoiceManagementLoading"
-			@click="$emit('open-invoice-management')"
-		>
-			{{ __("Invoices") }}
-		</v-btn>
+
 		<v-btn
 			v-if="pos_profile.posa_allow_return == 1"
 			variant="tonal"
@@ -173,20 +163,7 @@
 				{{ __("Select S.O") }}
 			</v-btn>
 		</v-col>
-		<v-col cols="12" sm="6">
-			<v-btn
-				block
-				variant="flat"
-				prepend-icon="mdi-folder-search-outline"
-				@click="$emit('open-invoice-management')"
-				class="summary-btn summary-btn--utility summary-btn--management"
-				data-pos-keyboard-target="invoice-action"
-				data-testid="invoice-action-management"
-				:loading="invoiceManagementLoading"
-			>
-				{{ __("Invoice Mgmt") }}
-			</v-btn>
-		</v-col>
+
 		<v-col cols="12" sm="6">
 			<v-btn
 				block

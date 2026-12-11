@@ -1,6 +1,6 @@
 <template>
 	<v-card
-		class="cards mb-0 mt-3 dynamic-padding"
+		class="cards item-action-toolbar mb-0 mt-3 dynamic-padding"
 		:class="{ 'cards--with-mobile-offset': reserveBottomDockSpace }"
 	>
 		<v-row no-gutters align="center" justify="center" class="dynamic-spacing-sm">

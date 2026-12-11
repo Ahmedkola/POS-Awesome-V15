@@ -1356,3 +1356,40 @@ export default {
 	}
 }
 </style>
+
+<style scoped>
+@media (min-width: 1100px) {
+	.pos-main-container:not(.pos-main-container--counter-grid) {
+		padding-bottom: 34px;
+	}
+	.pos-main-container:not(.pos-main-container--counter-grid) .dynamic-col--selector,
+	.pos-main-container:not(.pos-main-container--counter-grid) .dynamic-col--invoice {
+		height: calc(100dvh - 98px);
+		padding-bottom: 0;
+		overflow: hidden;
+	}
+	.dynamic-col--selector :deep(.items-selector-shell),
+	.dynamic-col--invoice :deep(.invoice-shell:not(.invoice-shell--counter-grid)) {
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		min-height: 0;
+	}
+	.dynamic-col--selector :deep(.items-selector-shell > .v-card:first-of-type),
+	.dynamic-col--invoice :deep(.invoice-main-card:not(.invoice-main-card--counter-grid)) {
+		flex: 1 1 auto;
+		min-height: 0;
+		height: auto !important;
+		max-height: none !important;
+		overflow: auto !important;
+	}
+	.dynamic-col--selector :deep(.items-selector-shell > .item-action-toolbar),
+	.dynamic-col--invoice :deep(.sticky-summary-card) {
+		flex: 0 0 auto;
+		margin-top: 8px !important;
+		border-radius: 12px !important;
+		box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.06);
+	}
+}
+</style>

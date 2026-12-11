@@ -307,6 +307,7 @@ const FALLBACK_LANGUAGES = [
 ];
 
 import { useLastInvoicePrinting } from "../../composables/core/useLastInvoicePrinting";
+import { useUIStore } from "../../stores/uiStore";
 import { useUpdateStore } from "../../stores/updateStore";
 import { requestSafeRefresh } from "../../services/safeRefresh";
 import { useEmployeeStore } from "../../stores/employeeStore";
@@ -397,6 +398,14 @@ export default {
 		},
 		quickActions() {
 			const actions = [
+				{
+					id: "invoice-management",
+					label: __("Invoice Management"),
+					subtitle: __("View and manage invoices"),
+					icon: "mdi-folder-search-outline",
+					tone: "secondary",
+					handler: "openInvoiceManagement",
+				},
 				{
 					id: "switch-cashier",
 					label: __("Switch Cashier"),
@@ -629,6 +638,12 @@ export default {
 			}
 
 			switch (action.handler) {
+				case "openInvoiceManagement": {
+					this.closeMenu();
+					const uiStore = useUIStore();
+					uiStore.openInvoiceManagement("history", uiStore.draftSource || "invoice");
+					break;
+				}
 				case "safeRefresh":
 					this.closeMenu(); requestSafeRefresh(); break;
 				case "openEmployeeSwitch":

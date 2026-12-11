@@ -1,8 +1,11 @@
 <template>
-	<v-alert
-		v-if="(candidates.length || warning) && noticeKey !== dismissedNotice"
-		type="info"
-		variant="tonal"
+	<v-snackbar
+		:model-value="Boolean((candidates.length || warning) && noticeKey !== dismissedNotice)"
+		location="bottom end"
+		class="saved-cart-toast"
+		:timeout="-1"
+		max-width="560"
+		@update:model-value="(visible) => { if (!visible) dismissedNotice = noticeKey; }"
 		data-test="restart-cart-recovery"
 	>
 		<strong>{{ __("Saved carts from a previous session") }}</strong>
@@ -40,7 +43,7 @@
 		>
 			{{ __("Dismiss") }}
 		</v-btn>
-	</v-alert>
+	</v-snackbar>
 </template>
 
 <script setup lang="ts">
@@ -58,3 +61,9 @@ const noticeKey = computed(() =>
 );
 const __ = window.__ || ((text: string) => text);
 </script>
+
+<style scoped>
+.saved-cart-toast {
+	margin-bottom: calc(42px + env(safe-area-inset-bottom));
+}
+</style>

@@ -725,6 +725,12 @@
 	padding: 0;
 }
 
+.posa-cart-table__editor-input {
+	min-width: 0;
+	max-width: 100%;
+	flex: 1 1 auto;
+}
+
 .posa-cart-table__qty-input--direct {
 	max-width: 112px;
 }

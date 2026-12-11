@@ -266,6 +266,7 @@
 						density="compact"
 						variant="outlined"
 						class="posa-cart-table__editor-input"
+						hide-details
 						@blur="closeDiscountPercentEdit"
 						@keydown="handleDiscountPercentKeydown"
 						@keydown.enter.prevent="submitDiscountPercentEdit"
@@ -314,6 +315,7 @@
 						density="compact"
 						variant="outlined"
 						class="posa-cart-table__editor-input"
+						hide-details
 						@blur="closeDiscountAmountEdit"
 						@keydown="handleDiscountAmountKeydown"
 						@keydown.enter.prevent="submitDiscountAmountEdit"
@@ -359,6 +361,7 @@
 						density="compact"
 						variant="outlined"
 						class="posa-cart-table__editor-input"
+						hide-details
 						@blur="closeRateEdit"
 						@keydown="handleRateKeydown"
 						@keydown.enter.prevent="submitRateEdit"

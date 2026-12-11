@@ -5,8 +5,18 @@
 		:class="{ 'invoice-shell--counter-grid': isCounterGridPresentation }"
 		:data-testid="isCounterGridPresentation ? 'counter-grid-invoice' : 'classic-invoice'"
 	>
-		<v-alert v-if="cartRecoveryError" type="error" variant="tonal" data-test="cart-recovery-error">{{ cartRecoveryError }}</v-alert>
-		<v-alert v-else-if="cartRecoveryMessage" type="info" variant="tonal" closable @click:close="cartRecoveryMessage = ''">{{ cartRecoveryMessage }}</v-alert>
+		<v-snackbar
+			:model-value="Boolean(cartRecoveryError || cartRecoveryMessage)"
+			location="top end"
+			:timeout="cartRecoveryError ? -1 : 6000"
+			:color="cartRecoveryError ? 'error' : 'info'"
+			@update:model-value="(visible) => { if (!visible) { cartRecoveryError = ''; cartRecoveryMessage = ''; } }"
+		>
+			{{ cartRecoveryError || cartRecoveryMessage }}
+			<template #actions>
+				<v-btn variant="text" @click="cartRecoveryError = ''; cartRecoveryMessage = ''">{{ __("Dismiss") }}</v-btn>
+			</template>
+		</v-snackbar>
 		<SavedCartRecovery
 			:candidates="cartRecoveryCandidates"
 			:warning="cartRecoveryReviewWarning"
@@ -51,18 +61,8 @@
 					{{ __("Invoices saved as POS Invoices") }}
 				</v-alert>
 				<div class="invoice-sections">
-					<div class="invoice-top-grid">
-						<v-card flat class="invoice-section-card pos-themed-card">
-							<div class="invoice-section-heading">
-								<h3 class="invoice-section-heading__title">{{ __("Customer Details") }}</h3>
-							</div>
-							<InvoiceCustomerSection
-								ref="customerSection"
-								:pos_profile="pos_profile"
-								:invoiceTypes="invoiceTypes"
-								v-model="invoiceType"
-							/>
-						</v-card>
+					<div v-if="pos_profile.posa_use_delivery_charges" class="invoice-top-grid">
+
 
 						<v-card
 							v-if="pos_profile.posa_use_delivery_charges"
@@ -92,7 +92,10 @@
 						</v-card>
 					</div>
 
-					<div class="invoice-meta-grid">
+					<div
+						v-if="pos_profile.posa_allow_change_posting_date || showPriceListDropdown || pos_profile.posa_allow_multi_currency"
+						class="invoice-meta-grid"
+					>
 						<v-card
 							v-if="pos_profile.posa_allow_change_posting_date || showPriceListDropdown"
 							flat
@@ -164,6 +167,14 @@
 					</div>
 
 					<v-card flat class="invoice-section-card invoice-items-card pos-themed-card">
+						<div class="invoice-customer-controls">
+							<InvoiceCustomerSection
+								ref="customerSection"
+								:pos_profile="pos_profile"
+								:invoiceTypes="invoiceTypes"
+								v-model="invoiceType"
+							/>
+						</div>
 						<div class="invoice-section-heading">
 							<h3 class="invoice-section-heading__title">{{ __("Invoice Items") }}</h3>
 						</div>
@@ -2022,6 +2033,29 @@ export default {
 	min-height: 0;
 	overflow: visible;
 	align-items: stretch;
+}
+
+.invoice-customer-controls {
+	width: 100%;
+	min-width: 0;
+	padding: 4px 4px 0;
+}
+
+.invoice-customer-controls :deep(.v-row) {
+	margin-block: 0;
+	padding-block: 4px !important;
+}
+
+.invoice-customer-controls :deep(.v-col) {
+	padding-top: 4px;
+}
+
+.invoice-items-card > .invoice-section-heading {
+	padding-top: 4px;
+}
+
+.invoice-items-card > .items-table-wrapper {
+	margin-top: 4px;
 }
 
 .invoice-top-grid {

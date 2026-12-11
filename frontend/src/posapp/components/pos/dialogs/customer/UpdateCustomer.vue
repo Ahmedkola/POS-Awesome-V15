@@ -12,12 +12,13 @@
 					<span v-else class="text-h5 text-primary">{{ __("Create Customer") }}</span>
 					<v-spacer></v-spacer>
 					<v-switch
-						v-model="hideNonEssential"
+						:model-value="!hideNonEssential"
+						@update:model-value="hideNonEssential = !$event"
 						density="compact"
 						inset
 						hide-details
 						color="primary"
-						:label="__('Hide Non Essential Fields')"
+						:label="__('Show More Options')"
 					></v-switch>
 				</v-card-title>
 				<v-card-text class="pa-0">
@@ -265,7 +266,7 @@ export default {
 		gender: "",
 		loyalty_points: null,
 		loyalty_program: null,
-		hideNonEssential: false,
+		hideNonEssential: true,
 		countries: [
 			"Afghanistan",
 			"Australia",

@@ -141,9 +141,7 @@
 			</div>
 		</div>
 		<!-- Update customer modal -->
-		<div class="mt-4">
-			<UpdateCustomer />
-		</div>
+		<UpdateCustomer />
 	</div>
 </template>
 
