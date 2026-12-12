@@ -2060,6 +2060,8 @@ defineExpose({
 }
 
 .selection-card {
+	width: 100%;
+	min-width: 0;
 	border-radius: 22px;
 }
 
