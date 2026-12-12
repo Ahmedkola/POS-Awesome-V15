@@ -415,7 +415,7 @@ export const useItemsSelectorSearch = ({
 				event.preventDefault();
 			}
 			(itemSelection || vm.itemSelection).selectHighlightedItem({
-				postAddFocus: event?.shiftKey ? "qty" : "default",
+				postAddFocus: event?.shiftKey ? "qty" : "search",
 			});
 			return;
 		}

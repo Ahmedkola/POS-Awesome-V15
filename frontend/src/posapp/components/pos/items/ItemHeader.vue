@@ -106,6 +106,8 @@
 				</div>
 			</v-col>
 			<v-col cols="4" sm="3" class="pb-0" v-if="posProfile.posa_input_qty">
+				<div class="item-qty-controls">
+				<v-btn icon size="x-small" variant="text" :aria-label="frappe._('Decrease quantity')" @mousedown.prevent @click="adjustQty(-1)"><v-icon>mdi-minus</v-icon></v-btn>
 				<v-text-field
 					density="compact"
 					variant="solo"
@@ -124,6 +126,8 @@
 					@click="$emit('clear-qty')"
 					@blur="$emit('blur-qty')"
 				></v-text-field>
+				<v-btn icon size="x-small" variant="text" :aria-label="frappe._('Increase quantity')" @mousedown.prevent @click="adjustQty(1)"><v-icon>mdi-plus</v-icon></v-btn>
+				</div>
 			</v-col>
 		</v-row>
 		<v-expand-transition>
@@ -250,6 +254,11 @@ const emit = defineEmits([
 ]);
 
 const debounce_search = ref(null);
+const adjustQty = (step) => {
+	const current = Number(props.qtyInput);
+	const quantity = Number.isFinite(current) && current > 0 ? current : 1;
+	emit("update:qtyInput", Math.max(1, Math.round((quantity + step) * 1000000) / 1000000));
+};
 const toolsOpen = ref(false);
 const clampedSyncProgress = computed(() => {
 	const normalized = Number(props.syncProgress);
@@ -313,6 +322,15 @@ defineExpose({
 </script>
 
 <style scoped>
+.item-qty-controls {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+
+.item-qty-controls .pos-themed-input {
+	min-width: 0;
+}
 .sticky-header {
 	position: sticky;
 	top: 0;

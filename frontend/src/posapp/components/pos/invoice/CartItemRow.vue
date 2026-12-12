@@ -115,6 +115,10 @@
 
 			<!-- Quantity Column -->
 			<td v-else-if="column.key === 'qty'" v-bind="getCellAttrs('qty', 'text-center')">
+				<div class="posa-quantity-controls" @click.stop>
+					<v-btn icon size="x-small" variant="text" :aria-label="__('Decrease quantity')" :disabled="disableInput" @click.stop="emit('minus-click', item)">
+						<v-icon>mdi-minus</v-icon>
+					</v-btn>
 				<div
 					class="posa-cart-table__qty-input-shell amount-value number-field-rtl"
 					:class="{
@@ -151,6 +155,10 @@
 						:spellcheck="false"
 						:disabled="disableInput"
 					></v-text-field>
+				</div>
+					<v-btn icon size="x-small" variant="text" :aria-label="__('Increase quantity')" :disabled="disableInput" @click.stop="emit('add-one', item)">
+						<v-icon>mdi-plus</v-icon>
+					</v-btn>
 				</div>
 			</td>
 
@@ -1030,6 +1038,27 @@ td {
 }
 
 /* Keyboard focus styles */
+.posa-quantity-controls {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	min-width: 0;
+}
+
+.posa-quantity-controls .posa-cart-table__qty-input-shell {
+	min-width: 0;
+	width: auto;
+	flex: 1 1 52px;
+}
+
+.posa-quantity-controls :deep(.v-btn) {
+	flex: 0 0 24px;
+	width: 24px;
+	height: 28px;
+	min-width: 24px;
+}
+
 .posa-cart-table__qty-input-shell:focus-visible,
 .posa-cart-table__editor-display:focus-visible {
 	outline: 2px solid var(--pos-primary);

@@ -679,6 +679,23 @@ watch(
 	{ flush: "post" },
 );
 
+// Keep manual search ready for a single Enter in the standard selector.
+// The search input watcher clears the old selection as the query changes.
+watch(
+	[activeResultItems, search_input],
+	async ([results, query]) => {
+		if (props.presentation === "counter-grid-dialog") return;
+		if (String(query || "").trim().length < 3 || !results.length) {
+			itemSelection.clearHighlightedItem();
+			return;
+		}
+		await nextTick();
+		if (String(search_input.value || "").trim() !== String(query || "").trim()) return;
+		if (!itemSelection.highlightedItemCode.value) itemSelection.highlightFirstItem();
+	},
+	{ flush: "post" },
+);
+
 watch(
 	() => props.showOnlyBarcodeItems,
 	(value) => {
@@ -1039,6 +1056,7 @@ const add_item = async (item, optionsOrQty: any = {}) => {
 				emit("item-added", addedLine, options.alternateSelection || null);
 			} else if (
 				addedLine &&
+				options.postAddFocus !== "search" &&
 				shouldFocusCartQtyAfterItemAdd(pos_profile.value) &&
 				eventBus &&
 				typeof eventBus.emit === "function"
@@ -1453,8 +1471,7 @@ onMounted(async () => {
 		},
 		focusItemSearch: () => {
 			if (
-				props.presentation !== "counter-grid-dialog" &&
-				!shouldFocusCartQtyAfterItemAdd(pos_profile.value)
+				props.presentation !== "counter-grid-dialog"
 			) {
 				itemsSelectorFocus.focusItemSearch();
 			}

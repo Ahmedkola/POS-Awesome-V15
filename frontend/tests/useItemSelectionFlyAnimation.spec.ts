@@ -167,6 +167,23 @@ describe("useItemSelection fly animation", () => {
 		);
 	});
 
+	it("keeps the search and selection when adding the item is rejected", async () => {
+		const clearSearch = vi.fn();
+		const focusItemSearch = vi.fn();
+		const selection = useItemSelection();
+		selection.registerContext({
+			displayedItems: [{ item_code: "ITEM-001" }],
+			addItem: vi.fn().mockResolvedValue(null),
+			clearSearch,
+			focusItemSearch,
+		});
+		selection.highlightFirstItem();
+		await selection.selectHighlightedItem({ postAddFocus: "search" });
+		expect(selection.highlightedItemCode.value).toBe("ITEM-001");
+		expect(clearSearch).not.toHaveBeenCalled();
+		expect(focusItemSearch).not.toHaveBeenCalled();
+	});
+
 	it("targets the cart top-center anchor instead of the selector-side table", async () => {
 		const selectorTable = document.createElement("div");
 		selectorTable.className = "items-table-container";

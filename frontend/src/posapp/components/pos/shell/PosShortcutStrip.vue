@@ -1,6 +1,6 @@
 <template>
 	<footer class="pos-shortcut-strip" :aria-label="__('Keyboard shortcuts')" tabindex="0">
-		<span v-for="shortcut in shortcuts" :key="shortcut.keys" class="pos-shortcut-strip__item">
+		<span v-for="shortcut in shortcuts" :key="shortcut.label" class="pos-shortcut-strip__item">
 			<kbd>{{ shortcut.keys }}</kbd>
 			<span>{{ __(shortcut.label) }}</span>
 		</span>

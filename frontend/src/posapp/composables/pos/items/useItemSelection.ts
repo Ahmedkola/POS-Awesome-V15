@@ -20,8 +20,8 @@ type ItemSelectionContext = {
 	addItem:
 		| ((
 				_item: SelectableItem,
-				_options?: { postAddFocus?: "default" | "qty" },
-		  ) => Promise<void> | void)
+				_options?: { postAddFocus?: "default" | "qty" | "search" },
+		  ) => Promise<unknown> | unknown)
 		| null;
 	clearSearch: (() => void) | null;
 	focusItemSearch: (() => void) | null;
@@ -227,7 +227,7 @@ export function useItemSelection() {
 	// --- Selection Logic ---
 
 	async function selectHighlightedItem(
-		options: { postAddFocus?: "default" | "qty" } = {},
+		options: { postAddFocus?: "default" | "qty" | "search" } = {},
 	) {
 		if (
 			!Array.isArray(ctx.displayedItems) ||
@@ -247,12 +247,13 @@ export function useItemSelection() {
 		}
 
 		if (ctx.addItem) {
-			await ctx.addItem(item, options);
+			const added = await ctx.addItem(item, options);
+			if (added === null || added === false) return;
 		}
 
 		clearHighlightedItem();
 		if (ctx.clearSearch) ctx.clearSearch();
-		if (ctx.focusItemSearch) ctx.focusItemSearch();
+		if (options.postAddFocus !== "qty" && ctx.focusItemSearch) ctx.focusItemSearch();
 	}
 
 	function selectTopItem() {
