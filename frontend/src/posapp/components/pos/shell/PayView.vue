@@ -1577,6 +1577,7 @@ export default {
 }
 
 .pay-customer-row {
+	margin: 12px 0 20px !important;
 	align-items: start;
 }
 

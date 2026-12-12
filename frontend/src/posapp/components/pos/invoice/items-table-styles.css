@@ -1174,3 +1174,15 @@
 	border: none !important;
 	background: transparent !important;
 }
+
+/* Keep numeric editors legible when their row uses the dark focus background. */
+.posa-cart-table .posa-cart-item-row--keyboard-active .posa-cart-table__editor-display,
+.posa-cart-table .posa-cart-item-row--keyboard-active .posa-cart-table__editor-input .v-field,
+.posa-cart-table .posa-cart-item-row--keyboard-active .posa-cart-table__editor-input input {
+ background: var(--pos-surface-raised) !important;
+ color: var(--pos-text-primary) !important;
+}
+.posa-cart-table .posa-cart-item-row--keyboard-active .posa-cart-table__editor-display .amount-value,
+.posa-cart-table .posa-cart-item-row--keyboard-active .posa-cart-table__editor-display .currency-symbol {
+ color: var(--pos-text-primary) !important;
+}

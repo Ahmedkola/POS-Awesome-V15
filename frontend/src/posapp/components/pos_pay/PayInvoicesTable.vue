@@ -1,6 +1,6 @@
 <!-- eslint-disable vue/multi-word-component-names -->
 <template>
-	<div>
+	<div class="pay-invoice-section">
 		<v-row>
 			<v-col md="7" cols="12">
 				<p>
@@ -212,3 +212,10 @@ const invoiceRowProps = ({ item }) => {
 	return rowClass ? { class: rowClass } : {};
 };
 </script>
+
+<style scoped>
+.pay-invoice-section { padding: 16px; }
+.pay-invoice-section > .v-row { margin-top: 0; margin-bottom: 12px; gap: 8px 0; }
+.pay-invoice-section :deep(.v-field) { border-radius: 10px; box-shadow: none; }
+.pay-invoice-section :deep(.v-btn) { min-height: 44px; border-radius: 10px; box-shadow: none; }
+</style>

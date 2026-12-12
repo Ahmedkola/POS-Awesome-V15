@@ -21,3 +21,40 @@
 	appearance: textfield;
 	-moz-appearance: textfield;
 }
+
+/* Compact cashier search controls shared by the catalogue, cart and payments. */
+:is(.search-field-shell, .customer-field-shell, .item-search-field, .pay-customer-row) .v-field {
+ border: 1px solid var(--pos-border-light);
+ border-radius: 10px;
+ box-shadow: none !important;
+ background: var(--pos-input-bg) !important;
+ --v-input-control-height: 44px;
+}
+:is(.search-field-shell, .customer-field-shell, .item-search-field, .pay-customer-row) .v-field--focused {
+ border-color: var(--pos-primary);
+ box-shadow: 0 0 0 2px var(--pos-focus-halo) !important;
+}
+:is(.search-field-shell, .customer-field-shell, .item-search-field) input:focus {
+ outline: none !important;
+ box-shadow: none !important;
+}
+:is(.search-field-shell, .customer-field-shell, .item-search-field) .v-field__input {
+ min-height: 44px;
+ font-size: 14px;
+}
+.invoice-customer-controls {
+ position: sticky;
+ top: 0;
+ z-index: 12;
+ background: var(--pos-card-bg);
+}
+
+.posa-cart-table thead th,
+.sleek-data-table thead th {
+ position: sticky !important;
+ top: 0;
+ z-index: 4;
+ background: var(--pos-surface-muted) !important;
+ box-shadow: inset 0 -1px 0 var(--pos-border-light);
+}
+.selector-header-card { position: sticky; top: 0; z-index: 12; }

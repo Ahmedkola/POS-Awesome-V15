@@ -2280,3 +2280,9 @@ export default {
 	font-size: 0.95rem;
 }
 </style>
+
+<style scoped>
+.invoice-customer-controls { position: sticky; top: 0; z-index: 12; background: var(--pos-card-bg); }
+.invoice-items-card .items-table-wrapper { overflow: visible; }
+.invoice-items-card :deep(.column-selector-container) { position: sticky; top: 76px; z-index: 11; padding-block: 6px; }
+</style>

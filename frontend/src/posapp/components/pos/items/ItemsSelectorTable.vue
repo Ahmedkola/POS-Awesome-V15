@@ -6,14 +6,14 @@
 			:items="displayedItems"
 			class="sleek-data-table overflow-y-auto"
 			:style="{ height: 'calc(100% - 80px)' }"
-			item-key="item_code"
+			item-value="item_code"
 			fixed-header
 			height="100%"
 			:header-props="headerProps"
 			:no-data-text="noDataText"
 			@click:row="handleRowClick"
 			:item-class="itemClass"
-			:row-props="rowProps"
+			:row-props="getFocusedRowProps"
 			@scroll.passive="handleListScroll"
 			@keydown="handleTableKeydown"
 		>
@@ -176,6 +176,20 @@ const handleRowClick = (event, data) => {
 
 const handleListScroll = (event) => {
 	emit("list-scroll", event);
+};
+
+// Derive focus from the active code on every virtual-row render.
+const getFocusedRowProps = (entry) => {
+	const item = entry.item?.raw || entry.item || entry.internalItem?.raw;
+	const code = String(item?.item_code || "");
+	const active = Boolean(code && code === props.highlightedItemCode);
+	const inherited = typeof props.rowProps === "function" ? props.rowProps(entry) : props.rowProps;
+	return {
+		...inherited,
+		"data-item-code": code,
+		"aria-selected": active ? "true" : "false",
+		class: active ? "item-row-highlighted" : "",
+	};
 };
 
 const getTableRoot = () => {
@@ -383,7 +397,7 @@ defineExpose({ scrollToIndex, getTableElement, tableRef });
 	background-color: var(--pos-surface-raised);
 }
 
-.sleek-data-table :deep(tr:hover) {
+.sleek-data-table :deep(tbody tr:not(.item-row-highlighted):hover) {
 	background-color: rgba(var(--v-theme-primary), 0.05);
 	transform: none;
 	box-shadow: none;
@@ -408,5 +422,14 @@ defineExpose({ scrollToIndex, getTableElement, tableRef });
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 	letter-spacing: 0.01em;
+}
+</style>
+
+<style scoped>
+.sleek-data-table :deep(tbody tr:not(.item-row-highlighted) > td) {
+ background-color: var(--pos-surface-raised) !important;
+}
+.sleek-data-table :deep(tbody tr.item-row-highlighted > td) {
+ background-color: var(--pos-table-row-hover) !important;
 }
 </style>
