@@ -7,6 +7,18 @@ app_color = "grey"
 app_email = "defendicon@github.com"
 app_license = "GPLv3"
 app_url = "https://github.com/defendicon/POS-Awesome-V15"
+app_logo_url = "/assets/posawesome/icons/pos-awesome.svg"
+app_home = "/app/posapp"
+add_to_apps_screen = [
+    {
+        "name": app_name,
+        "logo": app_logo_url,
+        "title": app_title,
+        "route": app_home,
+        "has_permission": "posawesome.check_app_permission",
+    }
+]
+
 app_source_link = "https://github.com/defendicon/POS-Awesome-V15"
 source_link = "https://github.com/defendicon/POS-Awesome-V15"
 

@@ -12,3 +12,12 @@ __version__ = "15.36.0"
 def console(*data):
     if frappe:
         frappe.publish_realtime("toconsole", data, user=frappe.session.user)
+
+
+def check_app_permission():
+    """Show the launcher to signed-in users who can access the POS page."""
+    if not frappe or frappe.session.user == "Guest":
+        return False
+    if frappe.session.user == "Administrator":
+        return True
+    return bool(frappe.get_doc("Page", "posapp").is_permitted())

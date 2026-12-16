@@ -5,6 +5,7 @@ export interface RefreshPreparation {
 	reasons: string[];
 }
 export interface RefreshRequest {
+	destination?: "desk";
 	action?: () => unknown;
 	update?: boolean;
 	onCancel?: () => void;
@@ -67,7 +68,9 @@ export async function prepareSafeRefresh(isBusy: () => boolean) {
 		);
 		// Match durable delivery's five-minute lease. A crashed, expired worker
 		// must not permanently prevent an offline terminal from refreshing.
-		return !Number.isFinite(started) || Date.now() - started < SYNCING_LEASE_MS;
+		return (
+			!Number.isFinite(started) || Date.now() - started < SYNCING_LEASE_MS
+		);
 	};
 	if (
 		isBusy() ||

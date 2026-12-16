@@ -1,7 +1,7 @@
 <template>
 	<v-dialog v-model="visible" persistent max-width="480">
 		<v-card class="pos-themed-card">
-			<v-card-title>{{ __("Safe Refresh") }}</v-card-title>
+			<v-card-title>{{ switchingToDesk ? __("Switch to Desk") : __("Safe Refresh") }}</v-card-title>
 			<v-card-text>
 				<v-alert v-if="error" type="error" variant="tonal">{{ error }}</v-alert>
 				<div v-if="summary">
@@ -17,7 +17,9 @@
 					<p>
 						{{
 							__(
-								"Pending transactions will stay on this device. Refresh does not clear cache or submit invoices.",
+								switchingToDesk
+									? "Pending transactions will stay on this device. Switching to Desk does not close your shift or submit invoices."
+									: "Pending transactions will stay on this device. Refresh does not clear cache or submit invoices.",
 							)
 						}}
 					</p>
@@ -29,7 +31,13 @@
 					:loading="checking || running"
 					:disabled="checking || running"
 					@click="confirmRefresh"
-					>{{ error ? __("Retry checks") : __("Refresh safely") }}</v-btn
+					>{{
+						error
+							? __("Retry checks")
+							: switchingToDesk
+								? __("Switch to Desk")
+								: __("Refresh safely")
+					}}</v-btn
 				>
 			</v-card-actions>
 		</v-card>
@@ -54,6 +62,7 @@ const visible = ref(false),
 	running = ref(false),
 	error = ref("");
 const summary = ref<Awaited<ReturnType<typeof prepareSafeRefresh>> | null>(null);
+const switchingToDesk = ref(false);
 let request: RefreshRequest = {};
 let generation = 0;
 let navigationTimer: ReturnType<typeof setTimeout> | undefined;
@@ -97,7 +106,9 @@ async function confirmRefresh() {
 	running.value = true;
 	if (!request.update)
 		allowRetryIfNavigationStops(
-			__("The browser did not finish reloading. Cancel or retry Safe Refresh."),
+			switchingToDesk.value
+				? __("Desk did not open. Cancel or retry the checks.")
+				: __("The browser did not finish reloading. Cancel or retry Safe Refresh."),
 		);
 	try {
 		await (request.action || (() => window.location.reload()))();
@@ -116,6 +127,7 @@ function open(event: Event) {
 	event.preventDefault();
 	if (visible.value) return;
 	request = (event as CustomEvent<RefreshRequest>).detail || {};
+	switchingToDesk.value = request.destination === "desk";
 	generation++;
 	visible.value = true;
 	void check();

@@ -79,6 +79,20 @@ describe("ERP safe refresh confirmation", () => {
 		expect(prepareSafeRefresh).toHaveBeenCalledTimes(2);
 		expect(reload).toHaveBeenCalledOnce();
 	});
+	it("saves and rechecks before switching to Desk", async () => {
+		const wrapper = mountDialog(),
+			navigate = vi.fn();
+		requestSafeRefresh({ destination: "desk", action: navigate });
+		await flushPromises();
+		expect(wrapper.text()).toContain("Switch to Desk");
+		expect(wrapper.text()).toContain("does not close your shift");
+		expect(navigate).not.toHaveBeenCalled();
+		await wrapper.findAll("button")[1]!.trigger("click");
+		await flushPromises();
+		expect(prepareSafeRefresh).toHaveBeenCalledTimes(2);
+		expect(navigate).toHaveBeenCalledOnce();
+	});
+
 	it("keeps the app open after a failed save and allows checks to be retried", async () => {
 		vi.mocked(prepareSafeRefresh).mockRejectedValueOnce(
 			new Error("Storage full"),

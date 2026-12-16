@@ -103,6 +103,21 @@
 					<button
 						type="button"
 						class="settings-launch-card"
+						data-test="switch-to-desk"
+						@click="handleAction({ handler: 'goDesk' })"
+					>
+						<div class="settings-launch-card__icon">
+							<v-icon color="white" size="18">mdi-view-dashboard-outline</v-icon>
+						</div>
+						<div class="settings-launch-card__copy">
+							<div class="settings-launch-card__title">{{ __("Switch to Desk") }}</div>
+							<div class="settings-launch-card__subtitle">{{ __("Return to ERPNext Desk") }}</div>
+						</div>
+					</button>
+
+					<button
+						type="button"
+						class="settings-launch-card"
 						data-test="open-settings-panel"
 						@click="openSettingsPanel"
 					>
@@ -524,6 +539,14 @@ export default {
 					title: __("Tools"),
 					description: __("Updates and app info that stay out of the cashier flow."),
 					actions: [
+						{
+							id: "switch-to-desk",
+							label: __("Switch to Desk"),
+							subtitle: __("Return to ERPNext Desk"),
+							icon: "mdi-view-dashboard-outline",
+							tone: "primary",
+							handler: "goDesk",
+						},
 						{ id: "safe-refresh", label: __("Safe Refresh"), subtitle: __("Save cart and review pending work before reloading"), icon: "mdi-refresh", tone: "info", handler: "safeRefresh" },
 						{
 							id: "check-for-updates",
@@ -697,6 +720,10 @@ export default {
 				case "showAboutAction":
 					this.closeMenu();
 					this.$emit("show-about");
+					break;
+				case "goDesk":
+					this.closeMenu();
+					this.$emit("go-desk");
 					break;
 				case "logoutAction":
 					this.closeMenu();
@@ -882,6 +909,7 @@ export default {
 		},
 	},
 	emits: [
+		"go-desk",
 		"close-shift",
 		"sync-invoices",
 		"open-employee-switch",

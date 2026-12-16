@@ -140,6 +140,21 @@ describe("NavbarMenu action surfaces", () => {
 		expect(actionIds).toContain("qz-tray-setup");
 	});
 
+	it("offers Switch to Desk and emits navigation after closing the menu", async () => {
+		const wrapper = mountMenu();
+		await flushPromises();
+		const action = (wrapper.vm as any).settingsSections
+			.flatMap((section: any) => section.actions)
+			.find((action: any) => action.id === "switch-to-desk");
+		expect(action.label).toBe("Switch to Desk");
+		expect(action.handler).toBe("goDesk");
+		const context = { closeMenu: vi.fn(), $emit: vi.fn() };
+		(NavbarMenu as any).methods.handleAction.call(context, action);
+		expect(context.closeMenu).toHaveBeenCalledOnce();
+		expect(context.$emit).toHaveBeenCalledWith("go-desk");
+		wrapper.unmount();
+	});
+
 	it("emits share-last-invoice from the quick action below print last invoice", async () => {
 		const employeeStore = useEmployeeStore();
 		employeeStore.setCurrentCashier({

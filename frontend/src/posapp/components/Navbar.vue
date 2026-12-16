@@ -87,6 +87,7 @@
 					@clear-cache="clearCache"
 					@show-about="showAboutDialog = true"
 					@toggle-theme="toggleTheme"
+					@go-desk="goDesk"
 					@logout="logOut"
 				/>
 			</template>
@@ -858,7 +859,10 @@ export default {
 			this.settingsPanelOpen = false;
 		},
 		goDesk() {
-			window.location.href = "/app";
+			requestSafeRefresh({
+				destination: "desk",
+				action: () => { window.location.href = "/app"; },
+			});
 		},
 
 		openCloseShift() {
