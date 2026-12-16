@@ -113,6 +113,39 @@ class TestCriticalPosWrites(unittest.TestCase):
                     pos_profile="POS-1",
                 )
 
+    def test_opening_dialog_uses_authorized_profile_payment_rows(self):
+        row = Mock()
+        row.as_dict.return_value = {"mode_of_payment": "Cash", "default": 1}
+        self.profile.update(currency="USD", payments=[row])
+        second_profile = FakeDoc(name="POS-2", company="RetailMind", currency="EUR", payments=None)
+        fake_frappe = SimpleNamespace(db=SimpleNamespace(sql=Mock(return_value=["POS-1", "POS-2"])))
+        with (
+            patch.object(shifts, "frappe", fake_frappe),
+            patch.object(shifts, "get_authenticated_pos_user", return_value="cashier@example.com"),
+            patch.object(shifts, "get_authorized_pos_profile", side_effect=[self.profile, second_profile]) as authorize,
+        ):
+            result = unwrap(shifts.get_opening_dialog_data)()
+
+        self.assertEqual(fake_frappe.db.sql.call_args.args[1], "cashier@example.com")
+        self.assertTrue(fake_frappe.db.sql.call_args.kwargs["pluck"])
+        self.assertEqual([call.args[0] for call in authorize.call_args_list], ["POS-1", "POS-2"])
+        self.assertEqual(result["companies"], [{"name": "RetailMind"}])
+        self.assertEqual(result["pos_profiles_data"][1]["currency"], "EUR")
+        self.assertEqual(result["payments_method"], [
+            {"mode_of_payment": "Cash", "default": 1, "parent": "POS-1", "currency": "USD"}
+        ])
+        self.assertNotIn("parent", row.as_dict.return_value)
+
+    def test_opening_dialog_without_assigned_profiles_returns_empty_lists(self):
+        with (
+            patch.object(shifts, "frappe", SimpleNamespace(db=SimpleNamespace(sql=Mock(return_value=[])))),
+            patch.object(shifts, "get_authenticated_pos_user", return_value="Administrator"),
+            patch.object(shifts, "get_authorized_pos_profile") as authorize,
+        ):
+            result = unwrap(shifts.get_opening_dialog_data)()
+        self.assertEqual(result, {"pos_profiles_data": [], "companies": [], "payments_method": []})
+        authorize.assert_not_called()
+
     def test_opening_shift_uses_session_and_canonical_profile(self):
         created = {}
 

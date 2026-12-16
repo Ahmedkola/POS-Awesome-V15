@@ -12,53 +12,41 @@ from posawesome.posawesome.api.pos_access import (
     get_authorized_pos_profile,
 )
 
-from .utilities import get_version
-
-
 @frappe.whitelist()
 def get_opening_dialog_data():
-    data = {}
-
-    # Get only POS Profiles where current user is defined in POS Profile User table
-    pos_profiles_data = frappe.db.sql(
+    user = get_authenticated_pos_user()
+    assigned_profiles = frappe.db.sql(
         """
-        SELECT DISTINCT p.name, p.company, p.currency
+        SELECT DISTINCT p.name
         FROM `tabPOS Profile` p
         INNER JOIN `tabPOS Profile User` u ON u.parent = p.name
         WHERE p.disabled = 0 AND u.user = %s
         ORDER BY p.name
-    """,
-        frappe.session.user,
-        as_dict=1,
+        """,
+        user,
+        pluck=True,
     )
 
-    data["pos_profiles_data"] = pos_profiles_data
+    profiles = []
+    companies = {}
+    payments = []
+    for name in assigned_profiles:
+        profile = get_authorized_pos_profile(name)
+        profiles.append(
+            {"name": profile.name, "company": profile.company, "currency": profile.currency}
+        )
+        if profile.company:
+            companies.setdefault(profile.company, {"name": profile.company})
+        for row in profile.get("payments") or []:
+            payment = dict(row.as_dict())
+            payment.update({"parent": profile.name, "currency": profile.currency})
+            payments.append(payment)
 
-    # Derive companies from accessible POS Profiles
-    company_names = []
-    for profile in pos_profiles_data:
-        if profile.company and profile.company not in company_names:
-            company_names.append(profile.company)
-    data["companies"] = [{"name": c} for c in company_names]
-
-    pos_profiles_list = []
-    for i in data["pos_profiles_data"]:
-        pos_profiles_list.append(i.name)
-
-    payment_method_table = "POS Payment Method" if get_version() == 13 else "Sales Invoice Payment"
-    data["payments_method"] = frappe.get_list(
-        payment_method_table,
-        filters={"parent": ["in", pos_profiles_list]},
-        fields=["*"],
-        limit_page_length=0,
-        order_by="parent",
-        ignore_permissions=True,
-    )
-    # set currency from pos profile
-    for mode in data["payments_method"]:
-        mode["currency"] = frappe.get_cached_value("POS Profile", mode["parent"], "currency")
-
-    return data
+    return {
+        "pos_profiles_data": profiles,
+        "companies": list(companies.values()),
+        "payments_method": payments,
+    }
 
 
 @frappe.whitelist()
