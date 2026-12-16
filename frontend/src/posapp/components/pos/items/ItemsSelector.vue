@@ -243,6 +243,7 @@
 			v-model:items-view="items_view"
 			:pos-profile="pos_profile"
 			:active-price-list="active_price_list"
+			:price-list-selection-enabled="context === 'pos'"
 			:offers-count="offersCount"
 			:coupons-count="couponsCount"
 			:reserve-bottom-dock-space="context === 'pos' && responsive.windowWidth.value < 1100"
@@ -2079,14 +2080,14 @@ defineExpose({
 .selection-card {
 	width: 100%;
 	min-width: 0;
-	border-radius: 22px;
+	border-radius: var(--pos-radius-md);
 }
 
 .selector-section-card {
 	background: var(--pos-card-bg) !important;
-	border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-	border-radius: var(--pos-radius-md, 18px);
-	box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+	border: 1px solid var(--pos-border-light);
+	border-radius: var(--pos-radius-md);
+	box-shadow: none;
 }
 
 .section-card-heading {

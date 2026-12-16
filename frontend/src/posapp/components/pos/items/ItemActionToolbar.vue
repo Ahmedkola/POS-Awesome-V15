@@ -3,28 +3,30 @@
 		class="cards item-action-toolbar mb-0 mt-3 dynamic-padding"
 		:class="{ 'cards--with-mobile-offset': reserveBottomDockSpace }"
 	>
-		<v-row no-gutters align="center" justify="center" class="dynamic-spacing-sm">
-			<v-col cols="12" class="mb-2">
+		<v-row no-gutters align="center" justify="start" class="toolbar-grid">
+			<v-col cols="6" class="filter-column">
 				<v-select
 					:items="itemsGroup"
 					:label="frappe._('Items Group')"
 					density="compact"
-					variant="solo"
+					variant="outlined"
 					hide-details
 					:model-value="modelValue"
 					@update:model-value="$emit('update:modelValue', $event)"
 				></v-select>
 			</v-col>
-			<v-col cols="12" class="mb-2" v-if="posProfile.posa_enable_price_list_dropdown !== false">
-				<v-text-field
+			<v-col cols="6" class="filter-column">
+				<v-select
 					density="compact"
-					variant="solo"
+					variant="outlined"
 					color="primary"
 					:label="frappe._('Price List')"
 					hide-details
-					:model-value="activePriceList"
-					readonly
-				></v-text-field>
+					:model-value="priceListState.selected || activePriceList || posProfile.selling_price_list"
+					:items="priceListOptions"
+					:disabled="!priceListSelectionEnabled || priceListState.disabled"
+					@update:model-value="selectPriceList"
+				></v-select>
 			</v-col>
 			<v-col cols="12" sm="4" class="dynamic-margin-xs">
 				<v-btn-toggle
@@ -69,10 +71,30 @@
 </template>
 
 <script setup>
+import { computed, inject, onMounted, onBeforeUnmount, ref } from "vue";
+
+const eventBus = inject("eventBus");
+const priceListState = ref({ options: [], selected: "", disabled: true });
+const receivePriceListState = (state) => {
+	priceListState.value = state;
+};
+onMounted(() => {
+	eventBus?.on("selling_price_list_state", receivePriceListState);
+	eventBus?.emit("request_selling_price_list_state");
+});
+onBeforeUnmount(() => eventBus?.off("selling_price_list_state", receivePriceListState));
+const priceListOptions = computed(() => {
+	const selected = priceListState.value.selected || props.activePriceList || props.posProfile.selling_price_list;
+	return [...new Set([selected, ...priceListState.value.options].filter(Boolean))];
+});
+const selectPriceList = (value) => {
+	if (!props.priceListSelectionEnabled || priceListState.value.disabled) return;
+	eventBus?.emit("select_selling_price_list", value);
+};
 const __ = window.__;
 const frappe = window.frappe;
 
-defineProps({
+const props = defineProps({
 	modelValue: { type: String, default: "ALL" }, // item_group
 	itemsGroup: { type: Array, default: () => [] },
 	itemsView: { type: String, default: "card" },
@@ -81,15 +103,33 @@ defineProps({
 	offersCount: { type: Number, default: 0 },
 	couponsCount: { type: Number, default: 0 },
 	reserveBottomDockSpace: { type: Boolean, default: false },
+	priceListSelectionEnabled: { type: Boolean, default: true },
 });
 
 defineEmits(["update:modelValue", "update:itemsView", "open-offers", "open-coupons"]);
 </script>
 
 <style scoped>
+.toolbar-grid {
+	row-gap: 12px;
+}
+.filter-column {
+	min-width: 0;
+	padding-inline: 4px;
+}
+.filter-column :deep(.v-field) {
+	background: var(--pos-input-bg);
+	box-shadow: none;
+}
+.filter-column :deep(.v-select__selection-text) {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 .action-btn-consistent {
-	height: 36px !important;
-	margin-top: var(--dynamic-xs) !important;
+	height: var(--pos-control-height) !important;
+	margin-top: 0 !important;
 	padding: var(--pos-space-2) var(--pos-space-3) !important;
 	transition: var(--transition-normal) !important;
 	border-radius: var(--pos-radius-sm) !important;
@@ -103,7 +143,7 @@ defineEmits(["update:modelValue", "update:itemsView", "open-offers", "open-coupo
 }
 
 .view-toggle-btn {
-	height: 36px;
+	height: var(--pos-control-height);
 	border: 1px solid var(--pos-border-light);
 	border-radius: var(--pos-radius-sm);
 }
@@ -117,7 +157,7 @@ defineEmits(["update:modelValue", "update:itemsView", "open-offers", "open-coupo
 }
 
 .cards {
-	background-color: var(--pos-surface-muted) !important;
+	background-color: var(--pos-card-bg) !important;
 	margin-top: var(--dynamic-sm) !important;
 	padding: var(--dynamic-sm) !important;
 	border: 1px solid var(--pos-border-light);

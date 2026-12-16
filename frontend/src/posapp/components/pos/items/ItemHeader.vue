@@ -11,7 +11,7 @@
 						density="compact"
 						clearable
 						autofocus
-						variant="solo"
+						variant="outlined"
 						color="primary"
 						class="pos-themed-input"
 						:label="
@@ -107,26 +107,42 @@
 			</v-col>
 			<v-col cols="4" sm="3" class="pb-0" v-if="posProfile.posa_input_qty">
 				<div class="item-qty-controls">
-				<v-btn icon size="x-small" variant="text" :aria-label="frappe._('Decrease quantity')" @mousedown.prevent @click="adjustQty(-1)"><v-icon>mdi-minus</v-icon></v-btn>
-				<v-text-field
-					density="compact"
-					variant="solo"
-					color="primary"
-					class="pos-themed-input"
-					:label="frappe._('QTY')"
-					hide-details
-					data-pos-keyboard-target="item-qty"
-					:model-value="qtyInput"
-					@update:model-value="$emit('update:qtyInput', $event)"
-					type="text"
-					inputmode="decimal"
-					@keydown.enter="$emit('enter')"
-					@keydown.esc="blurTarget"
-					@focus="$emit('clear-qty')"
-					@click="$emit('clear-qty')"
-					@blur="$emit('blur-qty')"
-				></v-text-field>
-				<v-btn icon size="x-small" variant="text" :aria-label="frappe._('Increase quantity')" @mousedown.prevent @click="adjustQty(1)"><v-icon>mdi-plus</v-icon></v-btn>
+					<v-btn
+						icon
+						size="x-small"
+						variant="text"
+						:aria-label="frappe._('Decrease quantity')"
+						@mousedown.prevent
+						@click="adjustQty(-1)"
+						><v-icon>mdi-minus</v-icon></v-btn
+					>
+					<v-text-field
+						density="compact"
+						variant="outlined"
+						color="primary"
+						class="pos-themed-input"
+						:label="frappe._('QTY')"
+						hide-details
+						data-pos-keyboard-target="item-qty"
+						:model-value="qtyInput"
+						@update:model-value="$emit('update:qtyInput', $event)"
+						type="text"
+						inputmode="decimal"
+						@keydown.enter="$emit('enter')"
+						@keydown.esc="blurTarget"
+						@focus="$emit('clear-qty')"
+						@click="$emit('clear-qty')"
+						@blur="$emit('blur-qty')"
+					></v-text-field>
+					<v-btn
+						icon
+						size="x-small"
+						variant="text"
+						:aria-label="frappe._('Increase quantity')"
+						@mousedown.prevent
+						@click="adjustQty(1)"
+						><v-icon>mdi-plus</v-icon></v-btn
+					>
 				</div>
 			</v-col>
 		</v-row>
@@ -336,8 +352,8 @@ defineExpose({
 	top: 0;
 	z-index: 5;
 	background: var(--pos-surface);
-	padding: 12px 12px 0 12px;
-	border-bottom: 1px solid var(--pos-border);
+	padding: 12px;
+	border-bottom: 0;
 	margin-bottom: 0;
 }
 
@@ -402,7 +418,7 @@ defineExpose({
 .tools-panel {
 	margin-top: 8px;
 	padding: 10px 12px;
-	border-radius: 16px;
+	border-radius: var(--pos-radius-sm);
 	background: var(--pos-surface-muted);
 	border: 1px solid var(--pos-border);
 }
@@ -438,8 +454,8 @@ defineExpose({
 	margin-top: 4px;
 }
 
-:deep(.sticky-header .v-field) {
-	border-radius: 16px;
+:deep(.v-field) {
+	border-radius: var(--pos-radius-sm);
 }
 
 .search-field-shell :deep(.v-label),
@@ -452,7 +468,7 @@ defineExpose({
 	.sticky-header {
 		top: 0;
 		z-index: 13;
-		padding: 12px 12px 2px;
+		padding: 8px;
 	}
 
 	.tools-panel {

@@ -10,11 +10,25 @@
 			location="top end"
 			:timeout="cartRecoveryError ? -1 : 6000"
 			:color="cartRecoveryError ? 'error' : 'info'"
-			@update:model-value="(visible) => { if (!visible) { cartRecoveryError = ''; cartRecoveryMessage = ''; } }"
+			@update:model-value="
+				(visible) => {
+					if (!visible) {
+						cartRecoveryError = '';
+						cartRecoveryMessage = '';
+					}
+				}
+			"
 		>
 			{{ cartRecoveryError || cartRecoveryMessage }}
 			<template #actions>
-				<v-btn variant="text" @click="cartRecoveryError = ''; cartRecoveryMessage = ''">{{ __("Dismiss") }}</v-btn>
+				<v-btn
+					variant="text"
+					@click="
+						cartRecoveryError = '';
+						cartRecoveryMessage = '';
+					"
+					>{{ __("Dismiss") }}</v-btn
+				>
 			</template>
 		</v-snackbar>
 		<SavedCartRecovery
@@ -62,8 +76,6 @@
 				</v-alert>
 				<div class="invoice-sections">
 					<div v-if="pos_profile.posa_use_delivery_charges" class="invoice-top-grid">
-
-
 						<v-card
 							v-if="pos_profile.posa_use_delivery_charges"
 							flat
@@ -93,7 +105,11 @@
 					</div>
 
 					<div
-						v-if="pos_profile.posa_allow_change_posting_date || showPriceListDropdown || pos_profile.posa_allow_multi_currency"
+						v-if="
+							pos_profile.posa_allow_change_posting_date ||
+							showPriceListDropdown ||
+							pos_profile.posa_allow_multi_currency
+						"
 						class="invoice-meta-grid"
 					>
 						<v-card
@@ -651,8 +667,12 @@ export default {
 	},
 
 	methods: {
-		recoverSavedCart(key) { return this._cartRecovery?.recoverSavedCart(key); },
-		refreshSavedCarts() { return this._cartRecovery?.refreshCandidates(); },
+		recoverSavedCart(key) {
+			return this._cartRecovery?.recoverSavedCart(key);
+		},
+		refreshSavedCarts() {
+			return this._cartRecovery?.refreshCandidates();
+		},
 		formatDateForDisplay(date) {
 			if (!date) return "";
 			const parts = date.split("-");
@@ -1204,14 +1224,8 @@ export default {
 					);
 					if (completed) {
 						this.invoiceStore.clearExchange();
-						if (
-							completed.exchange_status !== "Cancelled" &&
-							completed.replacement_invoice
-						) {
-							this.uiStore.setLastInvoice?.(
-								completed.replacement_invoice,
-								completed,
-							);
+						if (completed.exchange_status !== "Cancelled" && completed.replacement_invoice) {
+							this.uiStore.setLastInvoice?.(completed.replacement_invoice, completed);
 						}
 						this.toastStore.show({
 							title:
@@ -1601,6 +1615,23 @@ export default {
 	},
 
 	mounted() {
+		const publishPriceListState = () =>
+			this.eventBus.emit("selling_price_list_state", {
+				options: [...this.price_lists],
+				selected: this.selected_price_list,
+				disabled: !this.canSelectPriceList || this.priceListSwitching,
+			});
+		this.$watch(
+			() => [
+				this.price_lists,
+				this.selected_price_list,
+				this.canSelectPriceList,
+				this.priceListSwitching,
+			],
+			publishPriceListState,
+			{ immediate: true, deep: true },
+		);
+		this._publishPriceListState = publishPriceListState;
 		this.setUpdateItemDetail(this.update_item_detail);
 		this.loadColumnPreferences();
 		this.loadInvoiceHeight();
@@ -1688,6 +1719,8 @@ export default {
 		);
 
 		this._busHandlers = {
+			request_selling_price_list_state: this._publishPriceListState,
+			select_selling_price_list: this.selectPriceList,
 			add_item: this.add_item,
 			clear_invoice: this.handleClearInvoice,
 			apply_pricing_rules: () => {
@@ -2075,8 +2108,8 @@ export default {
 .invoice-section-card {
 	background: var(--pos-card-bg) !important;
 	border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-	border-radius: var(--pos-radius-md, 18px);
-	box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+	border-radius: var(--pos-radius-md);
+	box-shadow: none;
 	overflow: hidden;
 	flex: 0 0 auto;
 	min-height: fit-content;
@@ -2282,7 +2315,19 @@ export default {
 </style>
 
 <style scoped>
-.invoice-customer-controls { position: sticky; top: 0; z-index: 12; background: var(--pos-card-bg); }
-.invoice-items-card .items-table-wrapper { overflow: visible; }
-.invoice-items-card :deep(.column-selector-container) { position: sticky; top: 76px; z-index: 11; padding-block: 6px; }
+.invoice-customer-controls {
+	position: sticky;
+	top: 0;
+	z-index: 12;
+	background: var(--pos-card-bg);
+}
+.invoice-items-card .items-table-wrapper {
+	overflow: visible;
+}
+.invoice-items-card :deep(.column-selector-container) {
+	position: sticky;
+	top: 76px;
+	z-index: 11;
+	padding-block: 6px;
+}
 </style>
