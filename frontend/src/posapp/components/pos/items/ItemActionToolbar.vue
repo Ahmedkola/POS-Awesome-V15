@@ -3,10 +3,11 @@
 		class="cards item-action-toolbar mb-0 mt-3 dynamic-padding"
 		:class="{ 'cards--with-mobile-offset': reserveBottomDockSpace }"
 	>
-		<v-row no-gutters align="center" justify="start" class="toolbar-grid">
-			<v-col cols="6" class="filter-column">
+		<v-row no-gutters align="center" justify="start" class="toolbar-grid dynamic-spacing-sm">
+			<v-col :cols="posProfile.posa_enable_price_list_dropdown !== false ? 6 : 12" class="filter-column toolbar-filter">
 				<v-select
 					:items="itemsGroup"
+					:menu-props="{ location: 'top start', maxHeight: 320, offset: 6 }"
 					:label="frappe._('Items Group')"
 					density="compact"
 					variant="outlined"
@@ -15,7 +16,7 @@
 					@update:model-value="$emit('update:modelValue', $event)"
 				></v-select>
 			</v-col>
-			<v-col cols="6" class="filter-column">
+			<v-col cols="6" class="filter-column toolbar-filter" v-if="posProfile.posa_enable_price_list_dropdown !== false">
 				<v-select
 					density="compact"
 					variant="outlined"
@@ -153,7 +154,7 @@ defineEmits(["update:modelValue", "update:itemsView", "open-offers", "open-coupo
 }
 
 .dynamic-spacing-sm {
-	padding: var(--dynamic-sm) !important;
+	padding: 4px !important;
 }
 
 .cards {
@@ -206,4 +207,16 @@ defineEmits(["update:modelValue", "update:itemsView", "open-offers", "open-coupo
 		position: static;
 	}
 }
+</style>
+
+<style scoped>
+.toolbar-filter { min-width: 0; padding: 0 4px 6px !important; }
+.toolbar-filter :deep(.v-field) {
+ border-radius: 9px;
+ background: var(--pos-card-bg);
+ box-shadow: none !important;
+}
+.toolbar-filter :deep(.v-field__input) { font-size: 0.875rem; }
+.toolbar-filter :deep(input) { min-width: 0; text-overflow: ellipsis; }
+.action-btn-consistent { margin-top: 0 !important; }
 </style>

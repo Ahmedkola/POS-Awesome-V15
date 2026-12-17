@@ -14,6 +14,8 @@
 				clearable
 				autocomplete="off"
 				data-pos-arrow-enters-invoice-grid
+				@keydown.down.prevent.stop="$emit('enter-items-grid', 'ArrowDown')"
+				@keydown.up.prevent.stop="$emit('enter-items-grid', 'ArrowUp')"
 			></v-text-field>
 		<v-btn
 			density="compact"
@@ -96,7 +98,7 @@ const props = defineProps({
 	},
 });
 
-const emit = defineEmits(["update:itemSearch", "update:selectedColumns"]);
+const emit = defineEmits(["enter-items-grid", "update:itemSearch", "update:selectedColumns"]);
 
 const showColumnSelector = ref(false);
 const tempSelectedColumns = ref([]);

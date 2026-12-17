@@ -2108,6 +2108,8 @@ defineExpose({
 
 .selector-header-card {
 	padding: 0;
+	border-radius: 12px;
+	box-shadow: none;
 	overflow: hidden;
 	position: sticky;
 	top: 0;

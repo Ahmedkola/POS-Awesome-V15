@@ -197,6 +197,7 @@
 						<div class="items-table-wrapper">
 							<InvoiceItemsActionToolbar
 								ref="actionToolbar"
+								@enter-items-grid="enterInvoiceItemsGridFromArrow"
 								:itemSearch="itemSearch"
 								:availableColumns="available_columns"
 								:selectedColumns="selected_columns"

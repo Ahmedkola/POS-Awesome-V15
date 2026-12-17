@@ -352,13 +352,19 @@ defineExpose({
 	top: 0;
 	z-index: 5;
 	background: var(--pos-surface);
-	padding: 12px;
+	padding: 10px;
 	border-bottom: 0;
 	margin-bottom: 0;
 }
 
 .items {
 	margin: 0;
+	align-items: center;
+}
+
+.items > .v-col {
+	padding: 0 4px !important;
+	min-width: 0;
 }
 
 .search-field-shell {
@@ -455,7 +461,8 @@ defineExpose({
 }
 
 :deep(.v-field) {
-	border-radius: var(--pos-radius-sm);
+	border-radius: 10px;
+	box-shadow: none;
 }
 
 .search-field-shell :deep(.v-label),
