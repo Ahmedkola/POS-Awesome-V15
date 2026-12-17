@@ -1042,7 +1042,7 @@ td {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	gap: 2px;
+	gap: 6px;
 	min-width: 0;
 }
 
@@ -1055,8 +1055,9 @@ td {
 .posa-quantity-controls :deep(.v-btn) {
 	flex: 0 0 24px;
 	width: 24px;
-	height: 28px;
+	height: 32px;
 	min-width: 24px;
+	border-radius: 6px;
 }
 
 .posa-cart-table__qty-input-shell:focus-visible,
@@ -1068,14 +1069,14 @@ td {
 
 .posa-cart-item-row--keyboard-active {
 	position: relative;
-	background: #174a70 !important;
+	background: var(--pos-primary-container) !important;
 	animation: none !important;
 	transition: none !important;
 }
 
 .posa-cart-item-row--keyboard-active > td {
-	background: #174a70 !important;
-	color: #ffffff !important;
+	background: var(--pos-primary-container) !important;
+	color: var(--pos-text-primary) !important;
 	animation: none !important;
 	transition: none !important;
 }
@@ -1090,11 +1091,10 @@ td {
 	outline-offset: -3px;
 }
 
+/* Mark the cell without stacking another frame around the editor. */
 .posa-cart-item-cell--keyboard-active {
-	background: #174a70 !important;
-	box-shadow:
-		inset 0 0 0 3px #38bdf8,
-		inset 0 0 0 5px #ffffff;
+	background: var(--pos-primary-container) !important;
+	box-shadow: inset 0 -2px 0 var(--pos-primary);
 	z-index: 2;
 }
 

@@ -117,7 +117,7 @@
 .posa-items-table-container--counter-grid .posa-cart-item-cell--keyboard-active {
 	background: var(--counter-rugged-navy-raised) !important;
 	box-shadow:
-		inset 0 0 0 3px var(--counter-rugged-cyan),
+		inset 0 0 0 3px #38bdf8,
 		inset 0 0 0 5px #ffffff !important;
 }
 
@@ -196,7 +196,7 @@
 .posa-cart-table--counter-grid .posa-cart-item-cell--keyboard-active {
 	background: var(--counter-rugged-navy-raised) !important;
 	box-shadow:
-		inset 0 0 0 3px var(--counter-rugged-cyan),
+		inset 0 0 0 3px #38bdf8,
 		inset 0 0 0 5px #ffffff !important;
 }
 
@@ -736,8 +736,8 @@
 }
 
 .posa-cart-table__qty-input--direct .v-field {
-	min-height: 32px;
-	border-radius: 4px;
+	min-height: 36px;
+	border-radius: 8px;
 	background: var(--pos-surface-raised);
 	color: var(--pos-text-primary);
 	box-shadow: none;
@@ -767,8 +767,8 @@
 
 .posa-cart-table__editor-input .v-field__input,
 .posa-cart-table__qty-input .v-field__input {
-	min-height: 32px !important;
-	height: 32px !important;
+	min-height: 36px !important;
+	height: 36px !important;
 	padding-top: 0 !important;
 	padding-bottom: 0 !important;
 	text-align: center;
@@ -780,12 +780,56 @@
 	font-variant-numeric: tabular-nums;
 }
 
-.posa-cart-item-cell--keyboard-active .posa-cart-table__qty-input .v-field {
+/* Vuetify owns the border. Reset Desk/browser input decoration inside it. */
+.posa-cart-table .posa-cart-table__editor-input input.v-field__input,
+.posa-cart-table .posa-cart-table__qty-input input.v-field__input {
+	margin: 0 !important;
+	border: 0 !important;
+	border-radius: 0;
+	outline: none !important;
 	box-shadow: none !important;
+	background: transparent !important;
+	font-variant-numeric: tabular-nums;
+	line-height: normal;
 }
 
-.posa-cart-item-cell--keyboard-active .posa-cart-table__qty-input .v-field__outline {
-	opacity: 0;
+.posa-cart-table__editor-box:not(.uom-editor) .v-field,
+.posa-cart-table__qty-input .v-field {
+	--v-input-control-height: 36px;
+	--v-field-padding-top: 0px;
+	--v-field-padding-bottom: 0px;
+	min-height: 36px;
+	height: 36px;
+	border-radius: 8px;
+	background: var(--pos-surface-raised);
+	color: var(--pos-text-primary);
+}
+
+.posa-cart-table__editor-box:not(.uom-editor) .v-field__outline {
+	--v-field-border-opacity: 1;
+	color: var(--pos-outline);
+}
+
+.posa-cart-table__editor-box:not(.uom-editor) .v-field--focused .v-field__outline {
+	color: var(--pos-primary);
+}
+
+.posa-cart-table:not(.posa-cart-table--counter-grid) .posa-cart-table__editor-box {
+	overflow: visible;
+}
+
+.posa-cart-table:not(.posa-cart-table--counter-grid) .posa-cart-table__editor-display {
+	height: 36px;
+	border-radius: 8px;
+}
+
+.posa-cart-table:not(.posa-cart-table--counter-grid) .posa-cart-table__editor-input:focus-within {
+	border-radius: 8px;
+	box-shadow: 0 0 0 3px var(--pos-focus-halo);
+}
+
+.posa-cart-table:not(.posa-cart-table--counter-grid) .posa-cart-item-row--keyboard-active > td:first-child {
+	box-shadow: inset 3px 0 0 var(--pos-primary);
 }
 
 /* UOM specific styles */
