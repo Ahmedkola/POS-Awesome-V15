@@ -11,6 +11,7 @@ const renderMenu = (
 	buying: any = null,
 ) => {
 	const rateInfo = useItemRateInfo({
+		context: "pos",
 		is_pos_supervisor: supervisor,
 		pos_profile: {
 			warehouse: "Footwear Retail - DFO",
@@ -66,7 +67,7 @@ describe("rate info menu", () => {
 		expect(rows[0].text()).toContain("OMR 24.90 / Pair");
 		expect(rows[0].text()).toContain("2026-12-08");
 		expect(rows[0].text()).toContain("ACC-SINV-2026-00002");
-		expect(rows[1].text()).toContain("Last Purchase Rate");
+		expect(rows[1].text()).toContain("Last Purchase Receipt Rate");
 		expect(rows[1].text()).toContain("Not available");
 		expect(rows[2].text()).toContain("OMR 14.94 / Pair");
 		expect(rows[2].text()).toContain("Warehouse Valuation");
@@ -92,5 +93,19 @@ describe("rate info menu", () => {
 		const menu = renderMenu(false);
 		expect(menu.findAll(".item-rate-info-row")).toHaveLength(1);
 		expect(menu.text()).not.toContain("14.94");
+	});
+	it("renders the purchase receipt reference and original receipt rate", () => {
+		const row = renderMenu(true, 14.94, {
+			rate: 150,
+			currency: "USD",
+			uom: "Box",
+			source: "purchase_receipt",
+			invoice: "MAT-PRE-1",
+			posting_date: "2026-12-08",
+			supplier: "Supplier A",
+		}).findAll(".item-rate-info-row")[1];
+		expect(row.text()).toContain("Last Purchase Receipt Rate");
+		expect(row.text()).toContain("USD 150.00 / Box");
+		expect(row.text()).toContain("MAT-PRE-1 | Supplier A | 2026-12-08");
 	});
 });

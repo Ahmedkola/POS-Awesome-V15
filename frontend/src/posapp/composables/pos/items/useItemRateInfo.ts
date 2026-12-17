@@ -122,7 +122,10 @@ export function useItemRateInfo(context: UseItemRateInfoContext = {}) {
 		if (!row || parseFiniteNumber(row.rate) === null) {
 			return buildEntry({
 				key: "purchase",
-				rowLabel: "Last Purchase Rate",
+				rowLabel:
+					unwrapValue(context.context) === "pos"
+						? "Last Purchase Receipt Rate"
+						: "Last Purchase Rate",
 				visible: isSupervisor(),
 			});
 		}
@@ -138,7 +141,9 @@ export function useItemRateInfo(context: UseItemRateInfoContext = {}) {
 			rowLabel:
 				row.source === "price_list"
 					? "Supplier Price List"
-					: "Last Purchase Rate",
+					: row.source === "purchase_receipt"
+						? "Last Purchase Receipt Rate"
+						: "Last Purchase Rate",
 			visible: isSupervisor(),
 			available: true,
 			rate: Number(row.rate),

@@ -35,6 +35,7 @@ export function useRateHistory(options: {
 	enabled: () => boolean;
 	items: () => Array<{ item_code?: string }>;
 	requireParty?: boolean;
+	scopeKey?: () => string;
 	autoRefresh?: boolean;
 	load: (
 		company: string,
@@ -55,7 +56,11 @@ export function useRateHistory(options: {
 		return "";
 	});
 	const scope = computed(() =>
-		JSON.stringify([options.company() || "", party.value]),
+		JSON.stringify([
+			options.company() || "",
+			party.value,
+			options.scopeKey?.() || "",
+		]),
 	);
 	const enabled = computed(
 		() =>

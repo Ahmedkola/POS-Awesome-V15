@@ -921,6 +921,7 @@ const selectedSupplier = ref<string | null>(null);
 
 const { getLastBuyingRate, scheduleLastBuyingRateRefresh, clearLastBuyingRateCache } = useLastBuyingRate({
 	pos_profile: () => pos_profile.value,
+	purchase_receipts: () => props.context !== "purchase",
 	supplier: () => selectedSupplier.value,
 	displayedItems: () => displayedItems.value,
 	show_last_buying_rate: () =>

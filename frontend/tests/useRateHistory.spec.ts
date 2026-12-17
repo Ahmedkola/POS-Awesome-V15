@@ -136,3 +136,44 @@ describe.each(["sale", "purchase"] as const)("%s history", (kind) => {
 		expect(call).not.toHaveBeenCalled();
 	});
 });
+
+describe("receipt history source", () => {
+	it("loads receipts by POS profile and never reuses buying history after a mode change", async () => {
+		const receiptMode = ref(true);
+		const scope = effectScope();
+		scopes.push(scope);
+		const history = scope.run(() =>
+			useLastBuyingRate({
+				pos_profile: { name: "POS-1", company: "Company A" },
+				displayedItems: [{ item_code: "ITEM" }],
+				show_last_buying_rate: true,
+				purchase_receipts: receiptMode,
+			}),
+		)!;
+		call.mockResolvedValueOnce({
+			message: {
+				ITEM: {
+					rate: 15,
+					source: "purchase_receipt",
+					invoice: "PRE-1",
+				},
+			},
+		}).mockResolvedValueOnce({
+			message: { ITEM: { rate: 25, source: "price_list" } },
+		});
+		await history.fetchLastBuyingRates();
+		expect(call.mock.calls[0][0].method).toContain(
+			"get_last_purchase_receipt_rates",
+		);
+		expect(call.mock.calls[0][0].args.pos_profile).toBe("POS-1");
+		expect(call.mock.calls[0][0].args.company).toBeUndefined();
+		expect(history.getLastBuyingRate({ item_code: "ITEM" })?.invoice).toBe(
+			"PRE-1",
+		);
+		receiptMode.value = false;
+		expect(history.getLastBuyingRate({ item_code: "ITEM" })).toBeNull();
+		await history.fetchLastBuyingRates();
+		expect(call.mock.calls[1][0].method).toContain("get_last_buying_rate");
+		expect(history.getLastBuyingRate({ item_code: "ITEM" })?.rate).toBe(25);
+	});
+});

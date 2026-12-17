@@ -1,9 +1,11 @@
 import datetime
 import importlib.util
 import pathlib
+import sqlite3
 import sys
 import types
 import unittest
+from unittest.mock import Mock, patch
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 
@@ -199,6 +201,72 @@ class TestPurchaseOrdersApi(unittest.TestCase):
         self.assertIn("pi.posting_time DESC", query)
         self.assertIn("pi.company = %s", query)
         self.assertEqual(params[-1], "Company A")
+
+    def test_purchase_receipt_history_uses_authorized_company_and_posting_time(self):
+        db = sqlite3.connect(":memory:")
+        db.row_factory = sqlite3.Row
+        db.executescript("""
+            CREATE TABLE `tabPurchase Receipt` (
+                name TEXT, company TEXT, supplier TEXT, currency TEXT,
+                docstatus INTEGER, is_return INTEGER, posting_date TEXT,
+                posting_time TEXT, creation TEXT
+            );
+            CREATE TABLE `tabPurchase Receipt Item` (
+                parent TEXT, item_code TEXT, rate REAL, uom TEXT, idx INTEGER
+            );
+        """)
+        receipts = [
+            ("OLDER", "Co A", "SUP-001", "OMR", 1, 0, "2026-12-08", "09:00:00", "2026-12-17"),
+            ("LATEST", "Co A", "SUP-001", "USD", 1, 0, "2026-12-08", "15:00:00", "2026-12-08"),
+            ("RETURN", "Co A", "SUP-001", "OMR", 1, 1, "2026-12-09", "16:00:00", "2026-12-09"),
+            ("DRAFT", "Co A", "SUP-001", "OMR", 0, 0, "2026-12-10", "16:00:00", "2026-12-10"),
+            ("OTHER", "Co B", "SUP-001", "EUR", 1, 0, "2026-12-11", "16:00:00", "2026-12-11"),
+            ("OTHER-SUPPLIER", "Co A", "SUP-OTHER", "EUR", 1, 0, "2026-12-12", "16:00:00", "2026-12-12"),
+        ]
+        db.executemany("INSERT INTO `tabPurchase Receipt` VALUES (?,?,?,?,?,?,?,?,?)", receipts)
+        db.executemany(
+            "INSERT INTO `tabPurchase Receipt Item` VALUES (?,?,?,?,?)",
+            [(row[0], "ITEM", 150 if row[0] == "LATEST" else 99, "Box", 1) for row in receipts],
+        )
+        access = types.ModuleType("posawesome.posawesome.api.pos_access")
+        access.get_authorized_pos_profile = Mock(return_value={"company": "Co A"})
+
+        def sql(query, params, **kwargs):
+            params = dict(params)
+            codes = params.pop("item_codes")
+            placeholders = []
+            for index, code in enumerate(codes):
+                name = f"code{index}"
+                placeholders.append(":" + name)
+                params[name] = code
+            query = query.replace("%(item_codes)s", "(" + ",".join(placeholders) + ")")
+            query = query.replace("%(company)s", ":company").replace("%(supplier)s", ":supplier")
+            return [dict(row) for row in db.execute(query, params).fetchall()]
+
+        try:
+            with (
+                patch.dict(sys.modules, {access.__name__: access}),
+                patch.object(self.module.frappe.db, "sql", side_effect=sql),
+            ):
+                rows = self.module.get_last_purchase_receipt_rates("POS-1", '["ITEM"]', supplier="SUP-001")
+                self.assertEqual(
+                    rows["ITEM"],
+                    {
+                        "rate": 150,
+                        "currency": "USD",
+                        "uom": "Box",
+                        "source": "purchase_receipt",
+                        "invoice": "LATEST",
+                        "posting_date": "2026-12-08",
+                        "supplier": "SUP-001",
+                    },
+                )
+                self.assertEqual(self.module.get_last_purchase_receipt_rates("POS-1", ["MISSING"]), {})
+                all_suppliers = self.module.get_last_purchase_receipt_rates("POS-1", ["ITEM"])
+                self.assertEqual(all_suppliers["ITEM"]["invoice"], "OTHER-SUPPLIER")
+                access.get_authorized_pos_profile.assert_called_with("POS-1")
+        finally:
+            db.close()
 
     def test_get_last_buying_rate_prefers_supplier_specific_history(self):
         self.module.frappe.db.sql_calls.clear()

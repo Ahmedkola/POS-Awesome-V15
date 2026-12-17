@@ -526,7 +526,11 @@ describe("ItemsSelector stock wiring", () => {
 
 		const lastBuyingRateContext = lastBuyingRateSpies.contexts.at(-1);
 
+		expect(lastBuyingRateContext.purchase_receipts()).toBe(true);
 		expect(lastBuyingRateContext.show_last_buying_rate()).toBe(false);
+		await wrapper.setProps({ context: "purchase" });
+		expect(lastBuyingRateContext.purchase_receipts()).toBe(false);
+		await wrapper.setProps({ context: "pos" });
 		expect(
 			wrapper.vm.getItemRateInfo({
 				item_code: "ITEM-1",

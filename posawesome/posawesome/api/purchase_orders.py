@@ -717,6 +717,59 @@ def get_last_buying_rate(supplier, item_codes, company=None):
 
 
 @frappe.whitelist()
+def get_last_purchase_receipt_rates(pos_profile, item_codes, supplier=None):
+    """Latest submitted non-return receipt per item in the authorized POS company."""
+    from posawesome.posawesome.api.pos_access import get_authorized_pos_profile
+
+    profile = get_authorized_pos_profile(pos_profile)
+    if isinstance(item_codes, str):
+        item_codes = json.loads(item_codes)
+    item_codes = _normalize_item_codes(item_codes)
+    if not item_codes:
+        return {}
+
+    params = {"company": profile.get("company"), "item_codes": tuple(item_codes)}
+    supplier_filter = ""
+    if supplier:
+        params["supplier"] = _resolve_supplier(supplier)
+        supplier_filter = "AND pr.supplier = %(supplier)s"
+    rows = frappe.db.sql(
+        f"""
+        SELECT item_code, rate, uom, currency, receipt, posting_date, supplier
+        FROM (
+            SELECT pri.item_code, pri.rate, pri.uom, pr.currency,
+                   pr.name AS receipt, pr.posting_date, pr.supplier,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY pri.item_code
+                       ORDER BY pr.posting_date DESC, pr.posting_time DESC,
+                                pr.creation DESC, pri.idx DESC
+                   ) AS rn
+            FROM `tabPurchase Receipt Item` pri
+            JOIN `tabPurchase Receipt` pr ON pr.name = pri.parent
+            WHERE pr.docstatus = 1 AND IFNULL(pr.is_return, 0) = 0
+              AND pr.company = %(company)s AND pri.item_code IN %(item_codes)s
+              {supplier_filter}
+        ) history
+        WHERE rn = 1
+        """,
+        params,
+        as_dict=True,
+    )
+    return {
+        row["item_code"]: {
+            "rate": row.get("rate"),
+            "currency": row.get("currency"),
+            "uom": row.get("uom"),
+            "source": "purchase_receipt",
+            "invoice": row.get("receipt"),
+            "posting_date": row.get("posting_date"),
+            "supplier": row.get("supplier"),
+        }
+        for row in rows
+    }
+
+
+@frappe.whitelist()
 def create_purchase_item(data):
     payload = json.loads(data) if isinstance(data, str) else data
     profile = _resolve_pos_profile(payload.get("pos_profile"))

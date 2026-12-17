@@ -79,7 +79,9 @@ describe("useItemRateInfo", () => {
 		expect(payload.lastSale.rate).toBe(120);
 		expect(payload.lastSale.source).toBe("SINV-001");
 		expect(payload.lastPurchase.available).toBe(false);
-		expect(payload.lastPurchase.rowLabel).toBe("Last Purchase Rate");
+		expect(payload.lastPurchase.rowLabel).toBe(
+			"Last Purchase Receipt Rate",
+		);
 		expect(payload.cost.available).toBe(true);
 		expect(payload.cost.rate).toBe(75);
 		expect(payload.cost.rowLabel).toBe("Manufacturing Cost");
@@ -249,5 +251,31 @@ describe("useItemRateInfo", () => {
 			rate: 0,
 		});
 		expect(info.getItemRateInfo({}).lastPurchase.available).toBe(false);
+	});
+	it("labels receipt history and preserves the receipt document, currency and UOM", () => {
+		const info = useItemRateInfo({
+			context: "pos",
+			is_pos_supervisor: true,
+			getLastBuyingRate: () => ({
+				rate: 150,
+				currency: "USD",
+				uom: "Box",
+				invoice: "MAT-PRE-1",
+				source: "purchase_receipt",
+				posting_date: "2026-12-08",
+				supplier: "Supplier",
+			}),
+		});
+		expect(
+			info.getItemRateInfo({ stock_uom: "Pair" }).lastPurchase,
+		).toMatchObject({
+			rowLabel: "Last Purchase Receipt Rate",
+			rate: 150,
+			currency: "USD",
+			uom: "Box",
+			source: "MAT-PRE-1",
+			date: "2026-12-08",
+			meta: "Supplier",
+		});
 	});
 });
