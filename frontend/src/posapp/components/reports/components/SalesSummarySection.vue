@@ -8,7 +8,11 @@
 						<v-chip size="small" color="info" variant="tonal">
 							{{ rangeLabelPrefix }}: {{ rangeLabel }}
 						</v-chip>
-						<v-chip size="small" :color="hasClosingSnapshot ? 'success' : 'warning'" variant="tonal">
+						<v-chip
+							size="small"
+							:color="hasClosingSnapshot ? 'success' : 'warning'"
+							variant="tonal"
+						>
 							{{ hasClosingSnapshot ? closingSnapshotLabel : liveSnapshotLabel }}
 						</v-chip>
 					</div>
@@ -17,6 +21,11 @@
 					<SummaryMetric
 						v-for="metric in metrics"
 						:key="metric.key"
+						:class="{
+							'summary-metric--featured':
+								metric.key === 'net_sales' || metric.key === 'actual_cash',
+						}"
+						:icon="metricIcons[metric.key]"
 						:label="metric.label"
 						:value="metric.value"
 						:value-class="metric.valueClass"
@@ -43,6 +52,23 @@
 
 <script setup lang="ts">
 import SummaryMetric from "./SummaryMetric.vue";
+
+// Presentation metadata only; values and currency formatting come from the report.
+const metricIcons: Record<string, string> = {
+	invoice_count: "mdi-receipt-text-outline",
+	avg_invoice: "mdi-chart-box-outline",
+	opening_cash: "mdi-cash-lock",
+	gross_sales: "mdi-cart-outline",
+	returns_amount: "mdi-undo-variant",
+	discount_amount: "mdi-tag-outline",
+	tax_amount: "mdi-percent-outline",
+	net_sales: "mdi-chart-line",
+	cash_collections: "mdi-cash-multiple",
+	card_online_collections: "mdi-credit-card-outline",
+	expected_cash: "mdi-calculator-variant-outline",
+	actual_cash: "mdi-wallet-outline",
+	cash_variance: "mdi-scale-balance",
+};
 
 type PaymentMethod = {
 	mode_of_payment: string;

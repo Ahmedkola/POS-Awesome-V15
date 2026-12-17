@@ -36,6 +36,31 @@
 
 				<template v-if="activeDashboardTab === 'sales'">
 					<SalesOverviewCards :metrics="salesMetrics" :format-money="formatMoney" />
+					<div class="dashboard-charts">
+						<DashboardChart
+							:title="__('Daily sales')"
+							:subtitle="salesTrendRangeLabel"
+							:points="
+								salesTrendDayPoints.map((point) => ({
+									label: formatDate(point.date),
+									value: Number(point.sales || 0),
+								}))
+							"
+							:format-money="formatMoney"
+						/>
+						<DashboardChart
+							:title="__('Payment methods')"
+							:subtitle="monthlySummaryRangeLabel"
+							:points="
+								monthlyPaymentMethods.map((payment) => ({
+									label: payment.mode_of_payment,
+									value: payment.amount,
+								}))
+							"
+							kind="bar"
+							:format-money="formatMoney"
+						/>
+					</div>
 
 					<SalesSummarySection
 						:title="__('Monthly Sales Summary')"
@@ -305,14 +330,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useUIStore } from "@/posapp/stores/uiStore";
 import { useEmployeeStore } from "@/posapp/stores/employeeStore";
 import { createReportFormatters } from "@/posapp/composables/useReportFormatters";
-import {
-	createEmptyDashboard,
-	mergeDashboardPayload,
-} from "@/posapp/composables/useReportDashboardPayload";
-import {
-	createDashboardTabItems,
-	type DashboardTab,
-} from "@/posapp/composables/useReportDashboardTabs";
+import { createEmptyDashboard, mergeDashboardPayload } from "@/posapp/composables/useReportDashboardPayload";
+import { createDashboardTabItems, type DashboardTab } from "@/posapp/composables/useReportDashboardTabs";
 import {
 	latestRows,
 	limitRows,
@@ -365,6 +384,7 @@ import InventoryStatusSection from "./components/InventoryStatusSection.vue";
 import PaymentBreakdownSection from "./components/PaymentBreakdownSection.vue";
 import ProductInsightsSection from "./components/ProductInsightsSection.vue";
 import ReorderSuggestionsSection from "./components/ReorderSuggestionsSection.vue";
+import DashboardChart from "./components/DashboardChart.vue";
 import SalesOverviewCards from "./components/SalesOverviewCards.vue";
 import SalesSummarySection from "./components/SalesSummarySection.vue";
 import SalesTrendSection from "./components/SalesTrendSection.vue";
@@ -412,8 +432,6 @@ const profitabilityReportLimit = ref(20);
 const branchReportLimit = ref(20);
 const taxReportLimit = ref(20);
 let fastMovingSearchDebounce: ReturnType<typeof setTimeout> | null = null;
-
-
 
 const dashboardData = ref<DashboardResponse>(createEmptyDashboard());
 
@@ -653,7 +671,10 @@ const paymentMethodRows = computed<PaymentMethodSummaryRow[]>(() =>
 	),
 );
 const paymentDayRows = computed<PaymentDaySummaryRow[]>(() =>
-	latestRows(sortByStringAsc(paymentReport.value.day_wise || [], (row) => row.date), 14),
+	latestRows(
+		sortByStringAsc(paymentReport.value.day_wise || [], (row) => row.date),
+		14,
+	),
 );
 const paymentDayMax = computed(() =>
 	positiveCombinedMax(
@@ -691,13 +712,12 @@ const discountTopReturnItems = computed<DiscountVoidReturnItemRow[]>(() =>
 	),
 );
 const discountDayRows = computed<DiscountVoidReturnDayRow[]>(() =>
-	latestRows(sortByStringAsc(discountVoidReturnReport.value.day_wise || [], (row) => row.date), 14),
+	latestRows(
+		sortByStringAsc(discountVoidReturnReport.value.day_wise || [], (row) => row.date),
+		14,
+	),
 );
-const discountMagnitude = (row: {
-	discount_amount?: number;
-	return_amount?: number;
-	void_amount?: number;
-}) =>
+const discountMagnitude = (row: { discount_amount?: number; return_amount?: number; void_amount?: number }) =>
 	Math.abs(Number(row.discount_amount || 0)) +
 	Math.abs(Number(row.return_amount || 0)) +
 	Math.abs(Number(row.void_amount || 0));
@@ -720,9 +740,7 @@ const staffCashierRows = computed<StaffPerformanceRow[]>(() =>
 );
 const staffInvoiceRows = computed<StaffPerformanceRow[]>(() =>
 	limitRows(
-		sortByNumberDesc(staffReport.value.top_by_invoices || [], (row) =>
-			Number(row.invoice_count || 0),
-		),
+		sortByNumberDesc(staffReport.value.top_by_invoices || [], (row) => Number(row.invoice_count || 0)),
 		staffReportLimit.value,
 	),
 );
@@ -736,7 +754,9 @@ const staffRiskRows = computed<StaffPerformanceRow[]>(() =>
 		)
 		.slice(0, Number(staffReportLimit.value || 20)),
 );
-const staffSalesMax = computed(() => positiveMax(staffCashierRows.value, (row) => Number(row.sales_amount || 0)));
+const staffSalesMax = computed(() =>
+	positiveMax(staffCashierRows.value, (row) => Number(row.sales_amount || 0)),
+);
 
 const profitabilityReport = computed(() => dashboardData.value.profitability_report || {});
 const profitabilitySummary = computed(() => profitabilityReport.value.summary || {});
@@ -746,9 +766,7 @@ const profitabilityRangeLabel = computed(() =>
 );
 const profitabilityItemRows = computed<ProfitabilityItemRow[]>(() =>
 	limitRows(
-		sortByNumberDesc(profitabilityReport.value.item_wise || [], (row) =>
-			Number(row.gross_profit || 0),
-		),
+		sortByNumberDesc(profitabilityReport.value.item_wise || [], (row) => Number(row.gross_profit || 0)),
 		profitabilityReportLimit.value,
 	),
 );
@@ -761,7 +779,10 @@ const profitabilityCategoryRows = computed<ProfitabilityCategoryRow[]>(() =>
 	),
 );
 const profitabilityDayRows = computed<ProfitabilityDayRow[]>(() =>
-	latestRows(sortByStringAsc(profitabilityReport.value.day_wise || [], (row) => row.date), 14),
+	latestRows(
+		sortByStringAsc(profitabilityReport.value.day_wise || [], (row) => row.date),
+		14,
+	),
 );
 const profitabilityItemMax = computed(() =>
 	positiveMax(profitabilityItemRows.value, (row) => Number(row.gross_profit || 0)),
@@ -811,7 +832,10 @@ const chargeHeadRows = computed<TaxChargeHeadRow[]>(() =>
 	),
 );
 const taxChargesDayRows = computed<TaxChargesDayRow[]>(() =>
-	latestRows(sortByStringAsc(taxChargesReport.value.day_wise || [], (row) => row.date), 14),
+	latestRows(
+		sortByStringAsc(taxChargesReport.value.day_wise || [], (row) => row.date),
+		14,
+	),
 );
 const taxDayMax = computed(() =>
 	positiveMax(taxChargesDayRows.value, (row) => Number(row.total_charge_amount || 0)),
@@ -854,9 +878,7 @@ const customerReportRangeLabel = computed(() =>
 );
 const topCustomerRows = computed<CustomerReportRow[]>(() =>
 	limitRows(
-		sortByMagnitudeDesc(customerReport.value.top_customers || [], (row) =>
-			Number(row.sales_amount || 0),
-		),
+		sortByMagnitudeDesc(customerReport.value.top_customers || [], (row) => Number(row.sales_amount || 0)),
 		customerReportLimit.value,
 	),
 );
@@ -943,7 +965,9 @@ const trendGrowthChips = computed(() => {
 		},
 	];
 });
-const salesTrendDayMax = computed(() => positiveMax(salesTrendDayPoints.value, (row) => Number(row.sales || 0)));
+const salesTrendDayMax = computed(() =>
+	positiveMax(salesTrendDayPoints.value, (row) => Number(row.sales || 0)),
+);
 const salesTrendWeekMax = computed(() =>
 	positiveMax(salesTrendWeekPoints.value, (row) => Number(row.sales || 0)),
 );
@@ -1116,7 +1140,10 @@ const stockMovementRangeLabel = computed(() =>
 	reportRangeLabel(stockMovementReport.value.period, dashboardData.value.date_context, formatDate, __),
 );
 const stockMovementDayWise = computed<StockMovementDayRow[]>(() =>
-	latestRows(sortByStringAsc(stockMovementReport.value.day_wise || [], (row) => row.date), 31),
+	latestRows(
+		sortByStringAsc(stockMovementReport.value.day_wise || [], (row) => row.date),
+		31,
+	),
 );
 const stockMovementRecent = computed<StockMovementRecentRow[]>(() =>
 	limitRows([...(stockMovementReport.value.recent_movements || [])], stockMovementLimit.value),
@@ -1307,7 +1334,9 @@ const topPendingSupplierLabel = computed(() => {
 	return String(row.supplier_name || row.supplier || __("N/A"));
 });
 
-const maxFastMovingQty = computed(() => positiveMax(fastMovingItems.value, (item) => Number(item.sold_qty || 0)));
+const maxFastMovingQty = computed(() =>
+	positiveMax(fastMovingItems.value, (item) => Number(item.sold_qty || 0)),
+);
 
 const lowStockThreshold = computed(() =>
 	Number(dashboardData.value.inventory_insights.low_stock_threshold || 10),
@@ -1625,31 +1654,19 @@ onMounted(() => {
 
 <style scoped>
 .awesome-dashboard-view {
-	--dashboard-bg-base: var(--pos-surface-muted, var(--pos-surface, #f4f6f8));
-	--dashboard-glow-primary: rgba(25, 118, 210, 0.08);
-	--dashboard-glow-secondary: rgba(76, 175, 80, 0.08);
-	--dashboard-tabs-bg: var(--pos-surface-raised, var(--pos-card-bg, #ffffff));
-	--dashboard-tab-active-bg: var(--pos-card-bg, #ffffff);
-	--dashboard-tab-hover-bg: var(--pos-surface-container, rgba(0, 0, 0, 0.04));
+	--dashboard-bg-base: var(--pos-bg-secondary, #f3f7f6);
+	--dashboard-tabs-bg: var(--pos-card-bg, #fff);
+	--dashboard-tab-active-bg: var(--pos-primary-container, #d4efed);
+	--dashboard-tab-hover-bg: var(--pos-surface-container, #f8faf9);
 	height: 100%;
 	overflow: auto;
-	background:
-		radial-gradient(circle at top right, var(--dashboard-glow-primary), transparent 40%),
-		radial-gradient(circle at bottom left, var(--dashboard-glow-secondary), transparent 45%),
-		var(--dashboard-bg-base);
+	background: var(--dashboard-bg-base);
+	color: var(--pos-text-primary);
+	font-family: var(--pos-font-sans);
 }
-
-:deep(.v-theme--dark) .awesome-dashboard-view {
-	--dashboard-bg-base: var(--pos-surface-muted, #1a2028);
-	--dashboard-glow-primary: rgba(66, 165, 245, 0.18);
-	--dashboard-glow-secondary: rgba(102, 187, 106, 0.14);
-	--dashboard-tabs-bg: rgba(255, 255, 255, 0.04);
-	--dashboard-tab-active-bg: rgba(255, 255, 255, 0.08);
-	--dashboard-tab-hover-bg: rgba(255, 255, 255, 0.06);
-}
-
 .dashboard-shell {
 	min-height: 100%;
+	max-width: 1680px;
+	margin-inline: auto;
 }
-
 </style>

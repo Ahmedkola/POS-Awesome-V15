@@ -9,6 +9,7 @@
 				@update:modelValue="emit('update:activeTab', $event as DashboardTab)"
 			>
 				<v-tab v-for="tab in tabs" :key="`tab-${tab.value}`" :value="tab.value">
+					<v-icon size="18" start>{{ tab.icon }}</v-icon>
 					{{ tab.label }}
 				</v-tab>
 			</v-tabs>

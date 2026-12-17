@@ -68,6 +68,7 @@
 			</v-chip>
 			<v-btn
 				color="primary"
+				prepend-icon="mdi-refresh"
 				variant="flat"
 				:loading="loading"
 				:disabled="!isPosSupervisor"

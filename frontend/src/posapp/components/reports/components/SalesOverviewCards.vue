@@ -1,6 +1,6 @@
 <template>
 	<v-row class="dashboard-grid mb-2">
-		<v-col v-for="metric in metrics" :key="metric.key" cols="12" sm="6" lg="3">
+		<v-col v-for="metric in metrics" :key="metric.key" cols="6" lg="3">
 			<MetricCard
 				:label="metric.label"
 				:value="formatMoney(metric.value)"
