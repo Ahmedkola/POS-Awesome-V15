@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import frappe
@@ -136,7 +136,7 @@ def get_item_prices(
     return cached(price_list, currency, tuple(item_codes), customer or "", today or nowdate())
 
 
-def _fetch_bin_qty(warehouse: str, item_codes: Tuple[str, ...]):
+def _fetch_bin_qty(warehouse: str, item_codes: Tuple[str, ...], _schema_version=None):
     """Return stock quantities for each item, expanding warehouse groups."""
 
     if not item_codes or not warehouse:
@@ -147,18 +147,26 @@ def _fetch_bin_qty(warehouse: str, item_codes: Tuple[str, ...]):
         if not warehouses:
             return []
         bin_doctype = DocType("Bin")
-        return (
+        rows = (
             frappe.qb.from_(bin_doctype)
-            .select(bin_doctype.item_code, Sum(bin_doctype.actual_qty).as_("actual_qty"))
+            .select(
+                bin_doctype.item_code,
+                Sum(bin_doctype.actual_qty).as_("actual_qty"),
+                Sum(bin_doctype.stock_value).as_("stock_value"),
+            )
             .where(bin_doctype.warehouse.isin(warehouses))
             .where(bin_doctype.item_code.isin(item_codes))
             .groupby(bin_doctype.item_code)
             .run(as_dict=True)
         )
+        for row in rows:
+            qty = flt(row.get("actual_qty") or 0)
+            row["valuation_rate"] = flt(row.get("stock_value") or 0) / qty if qty > 0 else None
+        return rows
 
     return frappe.get_all(
         "Bin",
-        fields=["item_code", "actual_qty"],
+        fields=["item_code", "actual_qty", "valuation_rate"],
         filters={"warehouse": warehouse, "item_code": ["in", item_codes]},
     )
 
@@ -167,7 +175,7 @@ def get_bin_qty(warehouse: Optional[str], item_codes: Sequence[str], ttl: Option
     """Return cached Bin quantities when a warehouse and codes are provided."""
 
     cached = _cache_wrapper(_bin_cache, ttl, _fetch_bin_qty)
-    return cached(warehouse, tuple(item_codes))
+    return cached(warehouse, tuple(item_codes), "warehouse-valuation-v1")
 
 
 def _fetch_item_meta(item_codes: Tuple[str, ...]):
@@ -487,6 +495,9 @@ class ItemLookupData:
     batch_map: Dict[str, List[Dict[str, Any]]]
     serial_map: Dict[str, List[Dict[str, Any]]]
     bom_map: Dict[str, Dict[str, Any]]
+    valuation_map: dict[str, Any] = field(default_factory=dict)
+    valuation_warehouse: str | None = None
+    cost_currency: str | None = None
 
 
 def _select_price(
@@ -559,8 +570,13 @@ def merge_item_row(
             "has_serial_no": meta.get("has_serial_no"),
             "allow_negative_stock": meta.get("allow_negative_stock"),
             "purchase_uom": meta.get("purchase_uom"),
+            "stock_uom": meta.get("stock_uom") or item.get("stock_uom"),
             "standard_rate": meta.get("standard_rate"),
             "valuation_rate": meta.get("valuation_rate"),
+            # Keep display cost separate from the existing sale-floor policy fields.
+            "warehouse_valuation_rate": lookup_data.valuation_map.get(item_code),
+            "valuation_warehouse": lookup_data.valuation_warehouse,
+            "cost_currency": lookup_data.cost_currency,
             "last_purchase_rate": meta.get("last_purchase_rate"),
             "trade_price": buying_price_row.get("price_list_rate") if buying_price_row else None,
             "buying_rate": buying_price_row.get("price_list_rate") if buying_price_row else None,
@@ -594,11 +610,7 @@ def merge_item_row(
     for uom_key, pr in lookup_data.buying_price_map.get(item_code, {}).items():
         uom_name = "" if uom_key == "None" else uom_key
         raw_rate = flt(pr.get("price_list_rate"))
-        normalized_rate = (
-            raw_rate * flt(buying_exchange_rate)
-            if flt(buying_exchange_rate) > 0
-            else None
-        )
+        normalized_rate = raw_rate * flt(buying_exchange_rate) if flt(buying_exchange_rate) > 0 else None
         buying_prices_by_uom[uom_name] = {
             "price_list_rate": raw_rate,
             "base_price_list_rate": normalized_rate,
@@ -647,9 +659,7 @@ class ItemDetailAggregator:
 
         if not price_list:
             return self.pos_profile.get("currency")
-        return frappe.db.get_value("Price List", price_list, "currency") or self.pos_profile.get(
-            "currency"
-        )
+        return frappe.db.get_value("Price List", price_list, "currency") or self.pos_profile.get("currency")
 
     def _resolve_buying_price_list(self) -> Optional[str]:
         """Resolve the buying/trade price list used as POS loss floor."""
@@ -698,14 +708,17 @@ class ItemDetailAggregator:
         price_rows = []
         if self.price_list:
             if use_cache:
-                price_rows = get_item_prices(
-                    self.price_list,
-                    self.price_list_currency or self.pos_profile.get("currency"),
-                    item_codes_tuple,
-                    self.customer,
-                    today=self.today,
-                    ttl=self.cache_ttl,
-                ) or []
+                price_rows = (
+                    get_item_prices(
+                        self.price_list,
+                        self.price_list_currency or self.pos_profile.get("currency"),
+                        item_codes_tuple,
+                        self.customer,
+                        today=self.today,
+                        ttl=self.cache_ttl,
+                    )
+                    or []
+                )
             else:
                 price_rows = _fetch_item_prices(
                     self.price_list,
@@ -718,9 +731,7 @@ class ItemDetailAggregator:
         buying_price_list = self._resolve_buying_price_list()
         buying_price_currency = self._determine_price_list_currency(buying_price_list)
         company = self.pos_profile.get("company")
-        company_currency = (
-            frappe.db.get_value("Company", company, "default_currency") if company else None
-        )
+        company_currency = frappe.db.get_value("Company", company, "default_currency") if company else None
         if buying_price_currency and company_currency and buying_price_currency != company_currency:
             try:
                 self.buying_exchange_rate = get_exchange_rate(
@@ -737,14 +748,17 @@ class ItemDetailAggregator:
         buying_price_rows = []
         if buying_price_list:
             if use_cache:
-                buying_price_rows = get_item_prices(
-                    buying_price_list,
-                    buying_price_currency or self.pos_profile.get("currency"),
-                    item_codes_tuple,
-                    None,
-                    today=self.today,
-                    ttl=self.cache_ttl,
-                ) or []
+                buying_price_rows = (
+                    get_item_prices(
+                        buying_price_list,
+                        buying_price_currency or self.pos_profile.get("currency"),
+                        item_codes_tuple,
+                        None,
+                        today=self.today,
+                        ttl=self.cache_ttl,
+                    )
+                    or []
+                )
             else:
                 buying_price_rows = _fetch_item_prices(
                     buying_price_list,
@@ -780,7 +794,9 @@ class ItemDetailAggregator:
 
         if use_cache:
             batch_rows = get_batches(self.warehouse, _normalize_codes(batch_items), ttl=self.cache_ttl) or []
-            serial_rows = get_serials(self.warehouse, _normalize_codes(serial_items), ttl=self.cache_ttl) or []
+            serial_rows = (
+                get_serials(self.warehouse, _normalize_codes(serial_items), ttl=self.cache_ttl) or []
+            )
         else:
             batch_rows = _fetch_batches(self.warehouse, _normalize_codes(batch_items))
             serial_rows = _fetch_serials(self.warehouse, _normalize_codes(serial_items))
@@ -804,11 +820,13 @@ class ItemDetailAggregator:
 
         barcode_map: Dict[str, List[Dict[str, object]]] = {}
         for row in barcode_rows:
-            barcode_map.setdefault(row.parent, []).append({
-                "barcode": row.barcode,
-                "barcode_type": getattr(row, "barcode_type", ""),
-                "uom": row.uom,
-            })
+            barcode_map.setdefault(row.parent, []).append(
+                {
+                    "barcode": row.barcode,
+                    "barcode_type": getattr(row, "barcode_type", ""),
+                    "uom": row.uom,
+                }
+            )
 
         batch_map: Dict[str, List[Dict[str, object]]] = {}
         for row in batch_rows:
@@ -842,6 +860,9 @@ class ItemDetailAggregator:
             batch_map=batch_map,
             serial_map=serial_map,
             bom_map=bom_map,
+            valuation_map={row.item_code: row.get("valuation_rate") for row in stock_rows},
+            valuation_warehouse=self.warehouse,
+            cost_currency=company_currency,
         )
 
     def build_details(self, items_data: Sequence[Dict[str, object]]) -> List[Dict[str, object]]:

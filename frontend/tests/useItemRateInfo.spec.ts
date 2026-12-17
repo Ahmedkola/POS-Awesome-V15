@@ -9,6 +9,7 @@ describe("useItemRateInfo", () => {
 			pos_profile: () => ({
 				currency: "PKR",
 				company_currency: "PKR",
+				warehouse: "Stores - TC",
 			}),
 			is_pos_supervisor: () => false,
 			getLastInvoiceRate: () => ({
@@ -48,6 +49,7 @@ describe("useItemRateInfo", () => {
 			pos_profile: () => ({
 				currency: "PKR",
 				company_currency: "PKR",
+				warehouse: "Stores - TC",
 			}),
 			is_pos_supervisor: () => true,
 			getLastInvoiceRate: () => ({
@@ -85,12 +87,13 @@ describe("useItemRateInfo", () => {
 		expect(payload.cost.source).toBe("BOM-ITEM-001");
 	});
 
-	it("falls back to standard rate before valuation rate when bom cost is unavailable", () => {
+	it("uses warehouse valuation instead of standard rate when bom cost is unavailable", () => {
 		const rateInfo = useItemRateInfo({
 			context: () => "purchase",
 			pos_profile: () => ({
 				currency: "PKR",
 				company_currency: "PKR",
+				warehouse: "Stores - TC",
 			}),
 			is_pos_supervisor: () => true,
 			getLastInvoiceRate: () => null,
@@ -106,27 +109,33 @@ describe("useItemRateInfo", () => {
 
 		const payload = rateInfo.getItemRateInfo({
 			item_code: "ITEM-002",
-			purchase_uom: "Kg",
-			standard_rate: 64,
+			purchase_uom: "Box",
+			stock_uom: "Kg",
+			warehouse_valuation_rate: 64,
+			valuation_warehouse: "Stores - TC",
+			standard_rate: 0,
 			valuation_rate: 64,
 		});
 
 		expect(payload.lastSale.available).toBe(false);
 		expect(payload.lastPurchase.available).toBe(true);
 		expect(payload.lastPurchase.source).toBe("Supplier Price List");
+		expect(payload.lastPurchase.rowLabel).toBe("Supplier Price List");
 		expect(payload.cost.available).toBe(true);
 		expect(payload.cost.rate).toBe(64);
 		expect(payload.cost.rowLabel).toBe("Cost");
-		expect(payload.cost.sourceKey).toBe("standard_rate");
-		expect(payload.cost.source).toBe("Standard Rate");
+		expect(payload.cost.sourceKey).toBe("warehouse_valuation_rate");
+		expect(payload.cost.uom).toBe("Kg");
+		expect(payload.cost.source).toBe("Warehouse Valuation");
 	});
 
-	it("falls back to valuation rate when bom and standard rate are unavailable", () => {
+	it("uses warehouse valuation with an explicit source warehouse", () => {
 		const rateInfo = useItemRateInfo({
 			context: () => "purchase",
 			pos_profile: () => ({
 				currency: "PKR",
 				company_currency: "PKR",
+				warehouse: "Stores - TC",
 			}),
 			is_pos_supervisor: () => true,
 			getLastInvoiceRate: () => null,
@@ -136,12 +145,109 @@ describe("useItemRateInfo", () => {
 		const payload = rateInfo.getItemRateInfo({
 			item_code: "ITEM-003",
 			stock_uom: "Kg",
-			valuation_rate: 52,
+			warehouse_valuation_rate: 52,
+			valuation_warehouse: "Stores - TC",
 		});
 
 		expect(payload.cost.available).toBe(true);
 		expect(payload.cost.rowLabel).toBe("Cost");
-		expect(payload.cost.sourceKey).toBe("valuation_rate");
-		expect(payload.cost.source).toBe("Valuation Rate");
+		expect(payload.cost.sourceKey).toBe("warehouse_valuation_rate");
+		expect(payload.cost.source).toBe("Warehouse Valuation");
+	});
+	it.each([undefined, null, 0, -1, NaN, Infinity, "bad"])(
+		"does not invent a cost for missing/invalid warehouse valuation %s",
+		(value) => {
+			const { cost } = useItemRateInfo({
+				is_pos_supervisor: true,
+				pos_profile: {
+					warehouse: "Stores - TC",
+					currency: "USD",
+					company_currency: "OMR",
+				},
+			}).getItemRateInfo({
+				warehouse_valuation_rate: value,
+				valuation_warehouse: "Stores - TC",
+				standard_rate: 500,
+				valuation_rate: 200,
+			});
+			expect(cost.available).toBe(false);
+			expect(cost.label).toBe("Cost unavailable");
+			expect(cost.rate).toBeNull();
+		},
+	);
+	it("rejects valuation from another warehouse and uses the original company currency", () => {
+		const info = useItemRateInfo({
+			is_pos_supervisor: true,
+			pos_profile: { warehouse: "Stores - TC", currency: "USD" },
+		});
+		expect(
+			info.getItemRateInfo({
+				warehouse_valuation_rate: 14.94,
+				valuation_warehouse: "Other - TC",
+			}).cost.available,
+		).toBe(false);
+		const cost = info.getItemRateInfo({
+			warehouse_valuation_rate: 14.94,
+			valuation_warehouse: "Stores - TC",
+			stock_uom: "Pair",
+			purchase_uom: "Box",
+			cost_currency: "OMR",
+		}).cost;
+		expect(cost).toMatchObject({
+			rate: 14.94,
+			currency: "OMR",
+			uom: "Pair",
+			meta: "Stores - TC",
+		});
+	});
+	it("preserves each history row's currency, UOM, document and date", () => {
+		const info = useItemRateInfo({
+			is_pos_supervisor: true,
+			pos_profile: { currency: "OMR" },
+			getLastInvoiceRate: () => ({
+				rate: 24.9,
+				currency: "USD",
+				uom: "Pair",
+				invoice: "SINV-1",
+				posting_date: "2026-12-08",
+			}),
+			getLastBuyingRate: () => ({
+				rate: 120,
+				currency: "EUR",
+				uom: "Box",
+				invoice: "PINV-1",
+				posting_date: "2026-12-07",
+				supplier: "Supplier A",
+				source: "last_invoice",
+			}),
+		});
+		const result = info.getItemRateInfo({ stock_uom: "Pair" });
+		expect(result.lastSale).toMatchObject({
+			rate: 24.9,
+			currency: "USD",
+			uom: "Pair",
+			source: "SINV-1",
+			date: "2026-12-08",
+		});
+		expect(result.lastPurchase).toMatchObject({
+			rate: 120,
+			currency: "EUR",
+			uom: "Box",
+			source: "PINV-1",
+			date: "2026-12-07",
+			meta: "Supplier A",
+		});
+	});
+	it("rejects nonfinite history rates but retains a genuine zero invoice rate", () => {
+		const info = useItemRateInfo({
+			is_pos_supervisor: true,
+			getLastInvoiceRate: () => ({ rate: 0 }),
+			getLastBuyingRate: () => ({ rate: NaN }),
+		});
+		expect(info.getItemRateInfo({}).lastSale).toMatchObject({
+			available: true,
+			rate: 0,
+		});
+		expect(info.getItemRateInfo({}).lastPurchase.available).toBe(false);
 	});
 });

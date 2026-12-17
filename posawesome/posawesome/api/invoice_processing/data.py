@@ -39,9 +39,10 @@ def get_last_invoice_rates(customer, item_codes, company=None):
             inv.customer = %s
             AND inv.company = %s
             AND inv.docstatus = 1
+            AND IFNULL(inv.is_return, 0) = 0
             AND item.item_code IN ({placeholders})
         ORDER BY
-            inv.posting_date DESC, inv.creation DESC
+            inv.posting_date DESC, inv.posting_time DESC, inv.creation DESC, item.idx DESC
     """
 
     # We need the *latest* rate per item. MySQL doesn't have DISTINCT ON.

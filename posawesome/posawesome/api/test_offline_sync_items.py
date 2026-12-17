@@ -29,7 +29,7 @@ def _install_stubs():
     frappe_module = types.ModuleType("frappe")
     frappe_module._ = lambda text: text
     frappe_module.throw = lambda message: (_ for _ in ()).throw(Exception(message))
-    frappe_module.whitelist = lambda *args, **kwargs: (lambda fn: fn)
+    frappe_module.whitelist = lambda *args, **kwargs: lambda fn: fn
     frappe_module.get_cached_doc = lambda doctype, name: AttrDict(
         {
             "name": name,
@@ -89,6 +89,7 @@ def _install_stubs():
             },
         ][:limit]
     )
+
     def fake_get_items(
         pos_profile,
         price_list=None,
@@ -218,6 +219,11 @@ class TestOfflineSyncItems(unittest.TestCase):
             ["item::ITEM-003"],
         )
         self.assertFalse(response["has_more"])
+
+    def test_old_item_schema_requests_a_full_refresh_for_warehouse_cost(self):
+        response = self.module.sync_items(pos_profile="POS-TEST", schema_version="2026-04-09")
+        self.assertTrue(response["full_resync_required"])
+        self.assertEqual(response["schema_version"], self.module.SYNC_SCHEMA_VERSION)
 
 
 if __name__ == "__main__":

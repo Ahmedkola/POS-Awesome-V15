@@ -32,7 +32,7 @@
 						{{ formatValue(row.info) }}
 					</template>
 					<template v-else>
-						{{ __("Not available") }}
+						{{ __(row.info.label || "Not available") }}
 					</template>
 				</div>
 				<div
@@ -50,7 +50,7 @@
 import { computed } from "vue";
 import type { ItemRateInfoEntry, ItemRateInfoPayload } from "../../../composables/pos/items/useItemRateInfo";
 
-const __ = (window as any).__;
+const __ = (window as any).__ || ((value: string) => value);
 
 const props = defineProps({
 	rateInfo: {

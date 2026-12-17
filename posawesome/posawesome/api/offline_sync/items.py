@@ -3,8 +3,8 @@ import json
 import frappe
 
 from posawesome.posawesome.api.items import get_delta_items, get_items
+from posawesome.posawesome.api.offline_sync.common import _build_response as _build_common_response
 from posawesome.posawesome.api.offline_sync.common import (
-    _build_response,
     _max_timestamp,
     _normalize_timestamp,
     _resolve_profile,
@@ -14,7 +14,14 @@ from posawesome.posawesome.api.utils import (
     get_item_groups,
 )
 
-SYNC_SCHEMA_VERSION = "2026-04-09"
+SYNC_SCHEMA_VERSION = "2026-12-17"
+
+
+def _build_response(**kwargs):
+    # Only item snapshots need a full refresh for warehouse valuation metadata.
+    response = _build_common_response(**kwargs)
+    response["schema_version"] = SYNC_SCHEMA_VERSION
+    return response
 
 
 def _coerce_limit(value, default=200, maximum=2000):

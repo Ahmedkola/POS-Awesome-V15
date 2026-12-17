@@ -42,7 +42,11 @@ export type ItemRateInfoPayload = {
 
 interface UseItemRateInfoContext {
 	context?: MaybeRefLike<string>;
-	pos_profile?: MaybeRefLike<{ currency?: string; company_currency?: string } | null>;
+	pos_profile?: MaybeRefLike<{
+		currency?: string;
+		company_currency?: string;
+		warehouse?: string;
+	} | null>;
 	is_pos_supervisor?: MaybeRefLike<boolean>;
 	getLastInvoiceRate?: (item: any) => InvoiceRateInfo | null;
 	getLastBuyingRate?: (item: any) => BuyingRateInfo | null;
@@ -93,7 +97,7 @@ export function useItemRateInfo(context: UseItemRateInfoContext = {}) {
 
 	const buildSaleEntry = (item: any): ItemRateInfoEntry => {
 		const row = getLastInvoiceRate(item);
-		if (!row || row.rate == null) {
+		if (!row || parseFiniteNumber(row.rate) === null) {
 			return buildEntry({
 				key: "sale",
 				rowLabel: "Last Invoice Rate",
@@ -115,7 +119,7 @@ export function useItemRateInfo(context: UseItemRateInfoContext = {}) {
 
 	const buildPurchaseEntry = (item: any): ItemRateInfoEntry => {
 		const row = getLastBuyingRate(item);
-		if (!row || row.rate == null) {
+		if (!row || parseFiniteNumber(row.rate) === null) {
 			return buildEntry({
 				key: "purchase",
 				rowLabel: "Last Purchase Rate",
@@ -131,7 +135,10 @@ export function useItemRateInfo(context: UseItemRateInfoContext = {}) {
 
 		return buildEntry({
 			key: "purchase",
-			rowLabel: "Last Purchase Rate",
+			rowLabel:
+				row.source === "price_list"
+					? "Supplier Price List"
+					: "Last Purchase Rate",
 			visible: isSupervisor(),
 			available: true,
 			rate: Number(row.rate),
@@ -145,9 +152,13 @@ export function useItemRateInfo(context: UseItemRateInfoContext = {}) {
 	};
 
 	const buildCostEntry = (item: any): ItemRateInfoEntry => {
-		const profileCurrency = resolveProfileCurrency();
+		const profileCurrency = item?.cost_currency || resolveProfileCurrency();
 		const manufacturingCost = parseFiniteNumber(item?.manufacturing_cost);
-		if (manufacturingCost !== null && String(item?.manufacturing_cost_source || "") === "bom") {
+		if (
+			manufacturingCost !== null &&
+			manufacturingCost > 0 &&
+			String(item?.manufacturing_cost_source || "") === "bom"
+		) {
 			return buildEntry({
 				key: "cost",
 				rowLabel: "Manufacturing Cost",
@@ -163,25 +174,12 @@ export function useItemRateInfo(context: UseItemRateInfoContext = {}) {
 			});
 		}
 
-		const standardRate = parseFiniteNumber(item?.standard_rate);
-		if (standardRate !== null) {
-			return buildEntry({
-				key: "cost",
-				rowLabel: "Cost",
-				visible: isSupervisor(),
-				available: true,
-				rate: standardRate,
-				currency: profileCurrency,
-				uom: item?.purchase_uom || item?.stock_uom || null,
-				source: "Standard Rate",
-				sourceKey: "standard_rate",
-				date: null,
-				meta: null,
-			});
-		}
-
-		const valuationRate = parseFiniteNumber(item?.valuation_rate);
-		if (valuationRate !== null) {
+		const valuationRate = parseFiniteNumber(item?.warehouse_valuation_rate);
+		const warehouse = unwrapValue(context.pos_profile)?.warehouse;
+		const matchesWarehouse = Boolean(
+			warehouse && item?.valuation_warehouse === warehouse,
+		);
+		if (valuationRate !== null && valuationRate > 0 && matchesWarehouse) {
 			return buildEntry({
 				key: "cost",
 				rowLabel: "Cost",
@@ -190,28 +188,31 @@ export function useItemRateInfo(context: UseItemRateInfoContext = {}) {
 				rate: valuationRate,
 				currency: profileCurrency,
 				uom: item?.stock_uom || null,
-				source: "Valuation Rate",
-				sourceKey: "valuation_rate",
+				source: "Warehouse Valuation",
+				sourceKey: "warehouse_valuation_rate",
 				date: null,
-				meta: null,
+				meta: warehouse,
 			});
 		}
 
 		return buildEntry({
 			key: "cost",
 			rowLabel: "Cost",
+			label: "Cost unavailable",
 			visible: isSupervisor(),
 		});
 	};
 
 	const getItemRateInfo = (item: any): ItemRateInfoPayload => {
 		// Use BOM-derived unit cost for manufactured items when available; otherwise
-		// fall back to existing item cost fields in descending order of confidence.
+		// use only valuation explicitly scoped to the active POS warehouse.
 		const lastSale = buildSaleEntry(item);
 		const lastPurchase = buildPurchaseEntry(item);
 		const cost = buildCostEntry(item);
 		return {
-			entries: [lastSale, lastPurchase, cost].filter((entry) => entry.visible),
+			entries: [lastSale, lastPurchase, cost].filter(
+				(entry) => entry.visible,
+			),
 			lastSale,
 			lastPurchase,
 			cost,

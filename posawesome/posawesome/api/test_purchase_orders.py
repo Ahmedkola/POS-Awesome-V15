@@ -24,7 +24,7 @@ def _install_stubs():
     frappe_module = types.ModuleType("frappe")
     frappe_module._ = lambda text: text
     frappe_module.throw = lambda message: (_ for _ in ()).throw(Exception(message))
-    frappe_module.whitelist = lambda *args, **kwargs: (lambda fn: fn)
+    frappe_module.whitelist = lambda *args, **kwargs: lambda fn: fn
     frappe_module.get_doc = lambda *args, **kwargs: None
     frappe_module.flags = types.SimpleNamespace(ignore_account_permission=False)
 
@@ -98,6 +98,7 @@ def _install_stubs():
     frappe_utils.cint = int
     frappe_utils.flt = lambda value=0, *args, **kwargs: float(value or 0)
     frappe_utils.nowdate = lambda: "2026-04-17"
+
     def fake_getdate(value=None):
         if value is None:
             return datetime.date(2026, 4, 17)
@@ -191,6 +192,14 @@ class TestPurchaseOrdersApi(unittest.TestCase):
         self.assertEqual(result["ITEM-001"]["invoice"], "PINV-ANY-1")
         self.assertEqual(result["ITEM-001"]["supplier"], "SUP-XYZ")
 
+    def test_last_buying_rate_query_excludes_returns_and_orders_by_posting_time(self):
+        self.module.get_last_buying_rate(None, ["ITEM-001"], company="Company A")
+        query, params, _ = self.module.frappe.db.sql_calls[-1]
+        self.assertIn("IFNULL(pi.is_return, 0) = 0", query)
+        self.assertIn("pi.posting_time DESC", query)
+        self.assertIn("pi.company = %s", query)
+        self.assertEqual(params[-1], "Company A")
+
     def test_get_last_buying_rate_prefers_supplier_specific_history(self):
         self.module.frappe.db.sql_calls.clear()
 
@@ -265,7 +274,9 @@ class TestPurchaseOrdersApi(unittest.TestCase):
         receipt_doc = FakeDoc({"doctype": "Purchase Receipt", "name": "PREC-001"})
         original_get_doc = self.module.frappe.get_doc
         original_resolver = self.module._resolve_po_input_row
-        self.module.frappe.get_doc = lambda data, *args, **kwargs: receipt_doc if isinstance(data, dict) else None
+        self.module.frappe.get_doc = lambda data, *args, **kwargs: (
+            receipt_doc if isinstance(data, dict) else None
+        )
         self.module._resolve_po_input_row = lambda *_args: None
 
         try:
@@ -313,7 +324,9 @@ class TestPurchaseOrdersApi(unittest.TestCase):
         original_get_doc = self.module.frappe.get_doc
         original_resolver = self.module._resolve_po_input_row
         original_billed = self.module._get_billed_qty_by_po_item
-        self.module.frappe.get_doc = lambda data, *args, **kwargs: invoice_doc if isinstance(data, dict) else None
+        self.module.frappe.get_doc = lambda data, *args, **kwargs: (
+            invoice_doc if isinstance(data, dict) else None
+        )
         self.module._resolve_po_input_row = lambda *_args: None
         self.module._get_billed_qty_by_po_item = lambda _po_doc: {}
 

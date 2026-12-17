@@ -3,6 +3,7 @@ import pathlib
 import sys
 import types
 import unittest
+from unittest.mock import MagicMock, patch
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 STUBBED_MODULE_NAMES = (
@@ -66,7 +67,7 @@ def _install_stubs():
     sys.modules["frappe.utils"] = frappe_utils
 
     frappe_cache = types.ModuleType("frappe.utils.caching")
-    frappe_cache.redis_cache = lambda ttl=None: (lambda fn: fn)
+    frappe_cache.redis_cache = lambda ttl=None: lambda fn: fn
     sys.modules["frappe.utils.caching"] = frappe_cache
 
     erpnext_utils = types.ModuleType("erpnext.setup.utils")
@@ -269,6 +270,96 @@ class TestItemFetchers(unittest.TestCase):
         finally:
             for name, original in originals.items():
                 setattr(self.module, name, original)
+
+    def test_warehouse_valuation_is_separate_from_legacy_sale_floor_fields(self):
+        lookup = self.module.ItemLookupData(
+            price_map={},
+            buying_price_map={},
+            stock_map={},
+            meta_map={"ITEM": AttrDict({"stock_uom": "Pair", "valuation_rate": 0, "standard_rate": 0})},
+            uom_map={},
+            barcode_map={},
+            batch_map={},
+            serial_map={},
+            bom_map={},
+            valuation_map={"ITEM": 14.94},
+            valuation_warehouse="Retail - TC",
+            cost_currency="OMR",
+        )
+        row = self.module.merge_item_row({"item_code": "ITEM"}, lookup, "USD", 0.38)
+        self.assertEqual(row["warehouse_valuation_rate"], 14.94)
+        self.assertEqual(row["valuation_warehouse"], "Retail - TC")
+        self.assertEqual(row["cost_currency"], "OMR")
+        self.assertEqual(row["stock_uom"], "Pair")
+        self.assertEqual(row["valuation_rate"], 0)
+        self.assertEqual(row["standard_rate"], 0)
+
+    def test_single_warehouse_bin_fetch_includes_valuation(self):
+        rows = [AttrDict({"item_code": "ITEM", "actual_qty": 7, "valuation_rate": 14.94})]
+        with (
+            patch.object(self.module.frappe.db, "get_value", return_value=0),
+            patch.object(self.module.frappe, "get_all", return_value=rows) as get_all,
+        ):
+            result = self.module._fetch_bin_qty("Retail - TC", ("ITEM",))
+        self.assertEqual(result[0]["valuation_rate"], 14.94)
+        self.assertIn("valuation_rate", get_all.call_args.kwargs["fields"])
+        self.assertEqual(get_all.call_args.kwargs["filters"]["warehouse"], "Retail - TC")
+
+    def test_group_warehouse_valuation_uses_total_stock_value_and_quantity(self):
+        rows = [
+            AttrDict({"item_code": "ITEM", "actual_qty": 10, "stock_value": 160}),
+            AttrDict({"item_code": "EMPTY", "actual_qty": 0, "stock_value": 0}),
+        ]
+        query = MagicMock()
+        query.select.return_value = query
+        query.where.return_value = query
+        query.groupby.return_value = query
+        query.run.return_value = rows
+        with (
+            patch.object(self.module.frappe.db, "get_value", return_value=1),
+            patch.object(
+                self.module.frappe.db,
+                "get_descendants",
+                return_value=["Retail - TC", "Store - TC"],
+                create=True,
+            ),
+            patch.object(self.module.frappe.qb, "from_", return_value=query),
+            patch.object(self.module, "DocType", return_value=MagicMock()),
+            patch.object(self.module, "Sum", return_value=MagicMock()),
+        ):
+            result = self.module._fetch_bin_qty("All Stores - TC", ("ITEM", "EMPTY"))
+        self.assertEqual(result[0]["valuation_rate"], 16)
+        self.assertIsNone(result[1]["valuation_rate"])
+
+    def test_cached_and_uncached_lookups_keep_cost_scope(self):
+        stock = [AttrDict({"item_code": "ITEM", "actual_qty": 7, "valuation_rate": 14.94})]
+        for use_cache in (0, 1):
+            with self.subTest(use_cache=use_cache):
+                aggregator = self.module.ItemDetailAggregator(
+                    {
+                        "company": "Test Co",
+                        "warehouse": "Retail - TC",
+                        "currency": "OMR",
+                        "posa_use_server_cache": use_cache,
+                    }
+                )
+                aggregator._resolve_buying_price_list = lambda: None
+                with (
+                    patch.object(self.module, "get_bin_qty", return_value=stock),
+                    patch.object(self.module, "_fetch_bin_qty", return_value=stock),
+                    patch.object(self.module, "get_item_meta", return_value=[]),
+                    patch.object(self.module, "_fetch_item_meta", return_value=[]),
+                    patch.object(self.module, "get_uoms", return_value=[]),
+                    patch.object(self.module, "_fetch_uoms", return_value=[]),
+                    patch.object(self.module, "get_barcodes", return_value=[]),
+                    patch.object(self.module, "_fetch_barcodes", return_value=[]),
+                    patch.object(self.module, "get_bom_costs", return_value={}),
+                    patch.object(self.module, "_fetch_bom_costs", return_value={}),
+                ):
+                    lookup = aggregator._prepare_lookup(["ITEM"])
+                self.assertEqual(lookup.valuation_map, {"ITEM": 14.94})
+                self.assertEqual(lookup.valuation_warehouse, "Retail - TC")
+                self.assertEqual(lookup.cost_currency, "PKR")
 
 
 if __name__ == "__main__":

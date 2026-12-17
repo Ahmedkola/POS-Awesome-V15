@@ -685,11 +685,12 @@ def get_last_buying_rate(supplier, item_codes, company=None):
                 pi.supplier,
                 ROW_NUMBER() OVER (
                     PARTITION BY pii.item_code
-                    ORDER BY pi.posting_date DESC, pi.creation DESC
+                    ORDER BY pi.posting_date DESC, pi.posting_time DESC, pi.creation DESC, pii.idx DESC
                 ) AS rn
             FROM `tabPurchase Invoice Item` pii
             JOIN `tabPurchase Invoice` pi ON pi.name = pii.parent
             WHERE pi.docstatus = 1
+              AND IFNULL(pi.is_return, 0) = 0
               AND pii.item_code IN %s
               {supplier_clause}
         ) ranked
