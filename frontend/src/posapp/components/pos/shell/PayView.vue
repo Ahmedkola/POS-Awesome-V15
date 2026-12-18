@@ -1,37 +1,49 @@
 <template>
-	<div fluid :class="rtlClasses">
+	<div class="pay-workspace" :class="rtlClasses">
 		<AppLoadingOverlay :visible="isPaymentRouteLocked" :message="paymentsLoadingMessage" />
-		<v-row v-show="!dialog">
-			<v-col md="8" cols="12" class="pb-2 pr-0">
-				<v-card
-					class="main mx-auto mt-3 p-3 pb-16 overflow-y-auto pos-themed-card"
-					style="max-height: calc(100dvh - 32px); height: calc(100dvh - 32px)"
-				>
+		<v-row v-show="!dialog" class="pay-workspace__columns">
+			<v-col md="8" cols="12" class="pay-workspace__main">
+				<v-card class="pay-workspace__panel pay-workspace__form pos-themed-card">
+					<header class="pay-workspace__heading">
+						<v-icon icon="mdi-bank-transfer" size="26" aria-hidden="true" />
+						<div>
+							<h1>{{ __("Payment entry") }}</h1>
+							<p>{{ __("Receive or pay funds and allocate them to invoices.") }}</p>
+						</div>
+					</header>
 					<div class="pay-mode-controls">
 						<div class="pay-mode-controls__group">
-							<div class="pay-mode-controls__label">{{ __("Payment Entry Type") }}</div>
+							<div id="pay-entry-type-label" class="pay-mode-controls__label">
+								{{ __("Payment Entry Type") }}
+							</div>
 							<v-btn-toggle
 								v-model="paymentEntryType"
 								mandatory
 								density="comfortable"
 								class="pay-mode-toggle pay-mode-toggle--entry"
+								aria-labelledby="pay-entry-type-label"
 							>
 								<v-btn value="Receive" class="pay-mode-btn pay-mode-btn--receive">
+									<v-icon icon="mdi-arrow-bottom-left" start size="20" aria-hidden="true" />
 									{{ __("Receive") }}
 								</v-btn>
 								<v-btn value="Pay" class="pay-mode-btn pay-mode-btn--pay">
+									<v-icon icon="mdi-arrow-top-right" start size="20" aria-hidden="true" />
 									{{ __("Pay") }}
 								</v-btn>
 							</v-btn-toggle>
 						</div>
 
 						<div class="pay-mode-controls__group">
-							<div class="pay-mode-controls__label">{{ __("Party Type") }}</div>
+							<div id="pay-party-type-label" class="pay-mode-controls__label">
+								{{ __("Party Type") }}
+							</div>
 							<v-btn-toggle
 								v-model="partyType"
 								mandatory
 								density="comfortable"
 								class="pay-mode-toggle pay-mode-toggle--party"
+								aria-labelledby="pay-party-type-label"
 							>
 								<v-btn
 									v-for="option in allowedPartyTypes"
@@ -74,7 +86,11 @@
 							md="3"
 							class="pb-0"
 						>
+							<label class="pay-date-label" for="dp-input-payment-posting-date">{{
+								__("Posting Date")
+							}}</label>
 							<VueDatePicker
+								uid="payment-posting-date"
 								v-model="postingDateDisplay"
 								model-type="format"
 								format="dd-MM-yyyy"
@@ -148,11 +164,9 @@
 				</v-card>
 			</v-col>
 
-			<v-col md="4" cols="12" class="pb-3">
-				<v-card
-					class="invoices mx-auto mt-3 p-3 pos-themed-card"
-					style="max-height: calc(100dvh - 32px); height: calc(100dvh - 32px)"
-				>
+			<v-col md="4" cols="12" class="pay-workspace__aside">
+				<v-card class="pay-workspace__panel pay-workspace__settlement pos-themed-card">
+					<h2 class="pay-workspace__aside-title">{{ __("Payment details") }}</h2>
 					<PayTotalsSidebar
 						ref="payTotalsSidebarRef"
 						v-model:exchange-rate="exchangeRate"
@@ -1408,217 +1422,256 @@ export default {
 };
 </script>
 
-<style>
-.selected-row {
-	background-color: var(--pos-selected-bg) !important;
+<style scoped>
+.pay-workspace {
+	color: var(--pos-text-primary);
+	font-family: var(--pos-font-sans);
+	padding: 16px;
 }
 
-.credit-note-row {
-	background-color: rgba(76, 175, 80, 0.08) !important;
+.pay-workspace__columns {
+	margin: -8px;
+	align-items: stretch;
 }
 
-.totals-wrapper {
-	font-weight: bold;
+.pay-workspace__columns > .v-col {
+	padding: 8px;
+	min-width: 0;
+}
+
+.pay-workspace__panel {
+	border: 1px solid var(--pos-border);
+	border-radius: 14px;
+	background: var(--pos-card-bg);
+	box-shadow: var(--pos-elevation-1);
+}
+
+.pay-workspace__form {
+	padding: 24px;
+	height: 100%;
+}
+
+.pay-workspace__heading {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	margin-block-end: 28px;
+}
+
+.pay-workspace__heading > .v-icon {
+	color: var(--pos-primary);
+	margin-block-start: 3px;
+}
+
+.pay-workspace__heading h1 {
+	font-family: var(--pos-font-display);
+	font-size: 1.5rem;
+	font-weight: 650;
+	line-height: 1.25;
+}
+
+.pay-workspace__heading p {
+	margin: 6px 0 0;
+	color: var(--pos-text-secondary);
+	font-size: 0.875rem;
+	line-height: 1.5;
 }
 
 .pay-mode-controls {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 12px;
-	margin-bottom: 14px;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 24px;
+	padding-block-end: 24px;
+	border-block-end: 1px solid var(--pos-border-light);
 }
 
 .pay-mode-controls__group {
+	min-width: 0;
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
+	gap: 10px;
 }
 
-.pay-mode-controls__label {
-	font-size: 0.8rem;
-	font-weight: 700;
-	color: var(--pos-text-secondary, var(--text-secondary));
+.pay-mode-controls__label,
+.pay-date-label {
+	font-size: 0.8125rem;
+	font-weight: 600;
+	color: var(--pos-text-secondary);
 }
 
 .pay-mode-toggle {
-	width: fit-content;
-	max-width: 100%;
-	gap: 8px;
-	flex-wrap: wrap;
-	background: transparent !important;
+	display: flex;
+	width: 100%;
+	height: auto;
+	min-height: 48px;
+	padding: 4px;
+	gap: 4px;
+	border: 1px solid var(--pos-border);
+	border-radius: 10px;
+	background: var(--pos-surface-muted);
+	overflow: visible;
 }
 
-.pay-mode-btn {
-	--v-theme-overlay-multiplier: 0 !important;
-	min-height: 44px;
-	border-radius: 999px !important;
-	padding-inline: 18px !important;
-	font-weight: 700;
-	letter-spacing: 0.01em;
-	text-transform: none;
+.pay-mode-toggle > .pay-mode-btn {
+	flex: 1 1 0;
+	min-width: 0;
+	height: auto !important;
+	min-height: 40px;
+	padding: 8px !important;
 	border: 1px solid transparent !important;
-	transition:
-		background-color 0.18s ease,
-		color 0.18s ease,
-		border-color 0.18s ease,
-		box-shadow 0.18s ease,
-		transform 0.18s ease,
-		opacity 0.18s ease !important;
-	opacity: 0.88;
+	border-radius: 6px !important;
+	background: transparent;
+	color: var(--pos-text-secondary);
+	font-size: 0.875rem;
+	font-weight: 600;
+	text-transform: none;
+	letter-spacing: normal;
+	box-shadow: none;
 }
 
-.pay-mode-btn:hover,
-.pay-mode-btn:focus,
-.pay-mode-btn:focus-visible {
-	transform: translateY(-1px);
-	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12) !important;
+.pay-mode-toggle > .pay-mode-btn.v-btn--active {
+	background: var(--pos-card-bg);
+	color: var(--pos-primary-variant);
+	border-color: var(--pos-border) !important;
+	box-shadow: 0 1px 3px var(--pos-shadow-light);
 }
 
-.pay-mode-btn:active {
-	transform: translateY(0);
+.pay-mode-toggle--entry > .pay-mode-btn.v-btn--active {
+	background: var(--pos-primary);
+	color: var(--pos-on-primary);
+	border-color: var(--pos-primary) !important;
 }
 
-.pay-mode-btn.v-btn--active,
-.pay-mode-btn.v-btn--selected,
-.pay-mode-btn[aria-pressed="true"] {
-	opacity: 1;
-	box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18) !important;
-	border-width: 2px !important;
-	transform: translateY(-1px);
+.pay-mode-btn :deep(.v-btn__content) {
+	white-space: normal;
 }
 
-.pay-mode-btn .v-btn__overlay,
-.pay-mode-btn .v-btn__underlay {
-	opacity: 0 !important;
-	background: transparent !important;
-}
-
-.pay-mode-btn--receive {
-	background: rgba(var(--v-theme-success), 0.14) !important;
-	color: rgb(var(--v-theme-success)) !important;
-	border-color: rgba(var(--v-theme-success), 0.24) !important;
-}
-
-.pay-mode-btn--receive.v-btn--active,
-.pay-mode-btn--receive.v-btn--selected,
-.pay-mode-btn--receive[aria-pressed="true"] {
-	background: rgb(var(--v-theme-success)) !important;
-	color: #ffffff !important;
-	border-color: rgba(var(--v-theme-success), 0.92) !important;
-}
-
-.pay-mode-btn--pay {
-	background: rgba(var(--v-theme-warning), 0.16) !important;
-	color: rgb(var(--v-theme-warning)) !important;
-	border-color: rgba(var(--v-theme-warning), 0.28) !important;
-}
-
-.pay-mode-btn--pay.v-btn--active,
-.pay-mode-btn--pay.v-btn--selected,
-.pay-mode-btn--pay[aria-pressed="true"] {
-	background: rgb(var(--v-theme-warning)) !important;
-	color: #1f1300 !important;
-	border-color: rgba(var(--v-theme-warning), 0.96) !important;
-}
-
-.pay-mode-btn--customer {
-	background: rgba(var(--v-theme-primary), 0.14) !important;
-	color: rgb(var(--v-theme-primary)) !important;
-	border-color: rgba(var(--v-theme-primary), 0.24) !important;
-}
-
-.pay-mode-btn--customer.v-btn--active,
-.pay-mode-btn--customer.v-btn--selected,
-.pay-mode-btn--customer[aria-pressed="true"] {
-	background: rgb(var(--v-theme-primary)) !important;
-	color: #ffffff !important;
-	border-color: rgba(var(--v-theme-primary), 0.92) !important;
-}
-
-.pay-mode-btn--supplier {
-	background: rgba(var(--v-theme-secondary), 0.14) !important;
-	color: rgb(var(--v-theme-secondary)) !important;
-	border-color: rgba(var(--v-theme-secondary), 0.24) !important;
-}
-
-.pay-mode-btn--supplier.v-btn--active,
-.pay-mode-btn--supplier.v-btn--selected,
-.pay-mode-btn--supplier[aria-pressed="true"] {
-	background: rgb(var(--v-theme-secondary)) !important;
-	color: #ffffff !important;
-	border-color: rgba(var(--v-theme-secondary), 0.92) !important;
-}
-
-.pay-mode-btn--employee {
-	background: rgba(var(--v-theme-info), 0.14) !important;
-	color: rgb(var(--v-theme-info)) !important;
-	border-color: rgba(var(--v-theme-info), 0.24) !important;
-}
-
-.pay-mode-btn--employee.v-btn--active,
-.pay-mode-btn--employee.v-btn--selected,
-.pay-mode-btn--employee[aria-pressed="true"] {
-	background: rgb(var(--v-theme-info)) !important;
-	color: #ffffff !important;
-	border-color: rgba(var(--v-theme-info), 0.92) !important;
-}
-
-[data-theme="dark"] .pay-mode-btn--pay.v-btn--active,
-[data-theme="dark"] .pay-mode-btn--pay.v-btn--selected,
-[data-theme="dark"] .pay-mode-btn--pay[aria-pressed="true"] {
-	color: #ffffff !important;
-}
-
-.pay-mode-btn.v-btn--active .v-btn__content,
-.pay-mode-btn.v-btn--selected .v-btn__content,
-.pay-mode-btn[aria-pressed="true"] .v-btn__content {
-	color: inherit !important;
-	font-weight: 800;
+.pay-workspace :deep(.v-btn:focus-visible),
+.pay-workspace :deep(.v-field--focused),
+.pay-posting-date :deep(.dp__input:focus-visible) {
+	outline: 2px solid var(--pos-focus-ring);
+	outline-offset: 3px;
 }
 
 .pay-customer-row {
-	margin: 12px 0 20px !important;
-	align-items: start;
+	margin: 20px -4px !important;
+	align-items: end;
 }
 
-.pay-customer-row .customer-input-wrapper {
-	padding-right: 0;
+.pay-customer-row :deep(.customer-input-wrapper) {
+	padding: 0;
 }
 
-.pay-posting-date .dp__input_wrap {
-	width: 100%;
+.pay-date-label {
+	display: block;
+	margin-block-end: 6px;
 }
 
-.pay-posting-date .dp__input {
+.pay-workspace :deep(.v-field:not(.v-field--variant-plain)) {
+	border-radius: 8px;
+	background: var(--pos-card-bg);
+	box-shadow: none;
+}
+
+.pay-workspace :deep(.v-field--variant-solo) {
+	border: 1px solid var(--pos-border);
+}
+
+.pay-workspace :deep(.v-field:not(.v-field--variant-plain) .v-field__input) {
+	min-height: 46px;
+	font-size: 0.9375rem;
+}
+
+.pay-posting-date :deep(.dp__input) {
 	width: 100%;
 	min-height: 48px;
-	border-radius: 12px;
-	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-	background-color: var(--field-bg);
-	color: var(--text-primary);
-	padding: 10px 12px;
+	border: 1px solid var(--pos-border);
+	border-radius: 8px;
+	background: var(--pos-card-bg);
+	color: var(--pos-text-primary);
+	padding-inline: 36px 30px;
+	box-shadow: none;
+	font-family: inherit;
 }
 
-.pay-posting-date:hover .dp__input {
-	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+.pay-workspace__settlement {
+	display: flex;
+	flex-direction: column;
+	position: sticky;
+	top: 16px;
+	max-height: calc(100dvh - 110px);
+	overflow: hidden;
 }
 
-.pay-posting-date .dp__input_icon {
-	inset-inline-start: auto;
-	inset-inline-end: 30px;
+.pay-workspace__aside-title {
+	margin: 0;
+	padding: 20px 20px 16px;
+	border-block-end: 1px solid var(--pos-border-light);
+	font-size: 1.0625rem;
+	font-weight: 650;
 }
 
-.pay-posting-date .dp__input_icon_pad {
-	padding-inline-start: 12px;
+.pay-workspace :deep(.selected-row) {
+	background: var(--pos-selected-bg) !important;
 }
 
-.pay-posting-date .dp__input {
-	padding-right: calc(30px + var(--dp-input-icon-padding));
+.pay-workspace :deep(.credit-note-row) {
+	background: var(--pos-success-container) !important;
 }
 
-@media (max-width: 768px) {
+.pay-workspace__form :deep(.v-data-table) {
+	border: 1px solid var(--pos-border-light);
+	border-radius: 8px;
+	box-shadow: none !important;
+	margin-block: 16px;
+}
+
+.pay-workspace__form :deep(th) {
+	background: var(--pos-surface-muted);
+	color: var(--pos-text-secondary);
+	font-weight: 600 !important;
+}
+
+.pay-workspace__form :deep(.v-btn:not(.pay-mode-btn)) {
+	text-transform: none;
+	letter-spacing: normal;
+	border-radius: 8px;
+	min-height: 44px;
+}
+
+@media (max-width: 1199px) {
 	.pay-mode-controls {
 		grid-template-columns: 1fr;
+		gap: 16px;
+	}
+}
+
+@media (max-width: 959px) {
+	.pay-workspace {
+		padding: 8px;
+	}
+	.pay-workspace__form {
+		padding: 20px;
+	}
+	.pay-workspace__settlement {
+		position: static;
+		max-height: none;
+	}
+}
+
+@media (max-width: 599px) {
+	.pay-workspace__form {
+		padding: 16px;
+	}
+	.pay-workspace__heading {
+		gap: 8px;
+		margin-block-end: 20px;
+	}
+	.pay-workspace__heading h1 {
+		font-size: 1.25rem;
+	}
+	.pay-customer-row {
+		row-gap: 12px;
 	}
 }
 </style>

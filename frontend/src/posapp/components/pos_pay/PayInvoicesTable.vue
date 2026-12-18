@@ -18,70 +18,44 @@
 				</p>
 			</v-col>
 		</v-row>
-		<v-row align="center" no-gutters class="mb-1">
-			<v-col md="4" cols="12">
-				<v-select
-					density="compact"
-					variant="outlined"
-					hide-details
-					clearable
-					class="pos-themed-input"
-					v-model="internalPosProfileSearch"
-					:items="normalizedPosProfiles"
-					item-title="label"
-					item-value="value"
-					:label="__('Filter Invoices by POS Profile')"
-				></v-select>
-			</v-col>
-			<v-col> </v-col>
-			<v-col md="3" cols="12">
-				<v-btn
-					block
-					color="warning"
-					theme="dark"
-					@click="$emit('search', internalPosProfileSearch)"
-					>{{ __("Search") }}</v-btn
-				>
-			</v-col>
-			<v-col md="3" cols="12">
-				<v-btn
-					v-if="selectedCount"
-					block
-					color="error"
-					theme="dark"
-					@click="$emit('clear-selection')"
-					>{{ __("Clear") }}</v-btn
-				>
-			</v-col>
-		</v-row>
-		<v-row class="mb-2">
-			<v-col md="4" cols="12">
-				<v-select
-					density="compact"
-					variant="outlined"
-					hide-details
-					clearable
-					v-model="internalCurrencyFilter"
-					:items="['ALL', ...currencies]"
-					label="Filter by Currency"
-					class="pos-themed-input"
-				></v-select>
-			</v-col>
-			<v-col md="8" cols="12">
-				<div class="text-body-2 mt-2">
-					<span v-for="(data, key) in outstandingByCurrency" :key="key" class="mr-4">
-						<span class="text-primary font-weight-bold">
-							{{ formatCurrency(data.amount) }}
-							{{ data.symbol }}
-							{{ data.party_currency }}
-							<span v-if="data.party_currency !== data.invoice_currency">
-								({{ data.invoice_currency }})
-							</span>
-						</span>
-					</span>
-				</div>
-			</v-col>
-		</v-row>
+		<div class="pay-invoice-filters">
+			<v-select
+				v-model="internalPosProfileSearch"
+				:items="normalizedPosProfiles"
+				item-title="label"
+				item-value="value"
+				:label="__('POS Profile')"
+				density="compact"
+				variant="outlined"
+				hide-details
+				clearable
+				class="pos-themed-input"
+			/>
+			<v-select
+				v-model="internalCurrencyFilter"
+				:items="['ALL', ...currencies]"
+				:label="__('Currency')"
+				density="compact"
+				variant="outlined"
+				hide-details
+				clearable
+				class="pos-themed-input"
+			/>
+			<v-btn color="primary" variant="flat" prepend-icon="mdi-magnify"
+				@click="$emit('search', internalPosProfileSearch)">
+				{{ __("Search") }}
+			</v-btn>
+			<v-btn v-if="selectedCount" color="primary" variant="text"
+				@click="$emit('clear-selection')">
+				{{ __("Clear selection") }}
+			</v-btn>
+		</div>
+		<div v-if="Object.keys(outstandingByCurrency || {}).length" class="pay-invoice-currencies">
+			<span v-for="(data, key) in outstandingByCurrency" :key="key">
+				{{ formatCurrency(data.amount) }} {{ data.symbol }} {{ data.party_currency }}
+				<span v-if="data.party_currency !== data.invoice_currency">({{ data.invoice_currency }})</span>
+			</span>
+		</div>
 
 		<v-row v-if="posProfile.posa_allow_reconcile_payments && invoices.length && partyName" class="mb-2">
 			<v-col md="4" cols="12" class="pb-1">
@@ -214,8 +188,25 @@ const invoiceRowProps = ({ item }) => {
 </script>
 
 <style scoped>
-.pay-invoice-section { padding: 16px; }
-.pay-invoice-section > .v-row { margin-top: 0; margin-bottom: 12px; gap: 8px 0; }
-.pay-invoice-section :deep(.v-field) { border-radius: 10px; box-shadow: none; }
-.pay-invoice-section :deep(.v-btn) { min-height: 44px; border-radius: 10px; box-shadow: none; }
+.pay-invoice-section { padding-block: 20px; }
+.pay-invoice-section > .v-row { margin-block: 0 12px; }
+.pay-invoice-filters {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: center;
+ gap: 12px;
+ margin-block: 16px;
+}
+.pay-invoice-filters > .v-input { flex: 1 1 180px; min-width: 0; }
+.pay-invoice-currencies {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 8px 20px;
+ color: var(--pos-text-secondary);
+ font-size: 0.8125rem;
+ font-variant-numeric: tabular-nums;
+}
+@media (max-width: 599px) {
+ .pay-invoice-filters > .v-input { flex-basis: 100%; }
+}
 </style>

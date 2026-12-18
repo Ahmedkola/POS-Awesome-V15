@@ -2,7 +2,7 @@
 <template>
 	<div class="pay-sidebar" :dir="isRtl ? 'rtl' : 'ltr'">
 		<!-- 1. Summary Cards -->
-		<v-card variant="outlined" class="mb-2 section-card">
+		<v-card variant="outlined" class="mb-2 section-card pay-invoice-total">
 			<v-card-text class="py-2">
 				<div class="d-flex justify-space-between align-center">
 					<span class="text-body-1 font-weight-medium text-medium-emphasis">
@@ -173,9 +173,6 @@
 							/>
 
 							<div class="d-flex align-center">
-								<span class="text-caption text-medium-emphasis mr-2">
-									{{ paymentType === "Pay" ? __("Paid:") : __("Recv:") }}
-								</span>
 								<v-text-field
 									:model-value="selectedMop.amount"
 									@update:model-value="onPaidAmountInput"
@@ -184,6 +181,8 @@
 									density="compact"
 									hide-details
 									class="payment-amount-input"
+									:label="paymentType === 'Pay' ? __('Amount paid') : __('Amount received')"
+									inputmode="decimal"
 									flat
 									:prefix="currencySymbol(selectedMop.payment_currency || getPaymentMethodCurrency(selectedMop.mode_of_payment))"
 									placeholder="0.00"
@@ -431,7 +430,7 @@
 					{{ __("Transaction ID") }}
 				</h4>
 				<v-row dense>
-					<v-col md="6" cols="12">
+					<v-col cols="12">
 						<v-text-field
 							v-model="internalReferenceNo"
 							density="compact"
@@ -440,8 +439,12 @@
 							:label="__('Cheque/Reference No')"
 						/>
 					</v-col>
-					<v-col md="6" cols="12">
+					<v-col cols="12">
+						<label class="pay-reference-label" for="dp-input-payment-reference-date">
+							{{ __("Cheque/Reference Date") }}
+						</label>
 						<VueDatePicker
+							uid="payment-reference-date"
 							:model-value="referenceDateDisplay"
 							model-type="format"
 							format="dd-MM-yyyy"
@@ -1035,16 +1038,21 @@ defineExpose({
 
 <style scoped>
 .pay-sidebar {
-	padding: 8px;
-	height: 100%;
+	padding: 16px;
+	flex: 1 1 auto;
+	min-height: 0;
+	overscroll-behavior: contain;
 	overflow-y: auto;
 	overflow-x: hidden;
 }
 
 .section-card {
-	border-color: rgba(var(--v-border-color), 0.12);
-	background: rgb(var(--v-theme-surface));
-	border-radius: 12px;
+	border: 0;
+	border-block-end: 1px solid var(--pos-border-light);
+	background: transparent;
+	border-radius: 0;
+	box-shadow: none;
+	padding-block: 8px;
 }
 
 .payment-detail-row {
@@ -1117,12 +1125,12 @@ defineExpose({
 
 .pay-reference-date :deep(.dp__input) {
 	width: 100%;
-	min-height: 40px;
-	border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-	border-radius: 4px;
+	min-height: 46px;
+	border: 1px solid var(--pos-border);
+	border-radius: 8px;
 	background-color: rgb(var(--v-theme-surface));
 	color: inherit;
-	padding: 0 12px;
+	padding: 0 36px;
 }
 
 /* RTL: datepicker component root — cascades to input + icon siblings */
@@ -1154,9 +1162,9 @@ defineExpose({
 }
 
 .new-payment-card {
-	border: 1px solid rgba(var(--v-border-color), 0.25);
-	border-radius: 10px;
-	background: rgba(var(--v-theme-surface), 0.6);
+	border: 1px solid var(--pos-border-light);
+	border-radius: 8px;
+	background: var(--pos-surface-muted);
 }
 
 .payment-amount-input :deep(.v-field__input) {
@@ -1181,9 +1189,10 @@ defineExpose({
 
 .account-row {
 	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	padding: 8px 12px;
+	align-items: stretch;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px;
 	background: rgba(var(--v-theme-surface), 0.5);
 	border-radius: 8px;
 	border: 1px solid rgba(var(--v-border-color), 0.15);
@@ -1199,8 +1208,10 @@ defineExpose({
 	border-radius: 8px;
 	cursor: pointer;
 	transition: all 0.2s ease;
-	min-width: 200px;
-	max-width: 280px;
+	min-width: 0;
+	width: 100%;
+	max-width: 100%;
+	text-align: start;
 }
 
 .account-selector-card:hover {
@@ -1234,6 +1245,37 @@ defineExpose({
 
 .account-dialog-card :deep(.v-autocomplete) {
 	border-radius: 10px;
+}
+
+.pay-reference-label {
+	display: block;
+	margin-block: 4px 6px;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: var(--pos-text-secondary);
+}
+.pay-invoice-total {
+	background: var(--pos-primary-container);
+	border-radius: 8px;
+	border: 0;
+	padding: 8px;
+}
+.pay-invoice-total .text-subtitle-1 {
+	font-size: 1.5rem !important;
+	font-variant-numeric: tabular-nums;
+}
+.section-card > .v-card-text {
+	padding-inline: 0;
+}
+.pay-invoice-total > .v-card-text {
+	padding-inline: 8px;
+}
+.account-row > .d-flex {
+	min-width: 0;
+	max-width: 100%;
+}
+.account-row > .ml-auto {
+	margin-inline-start: 0 !important;
 }
 
 /* Custom scrollbar styling */
