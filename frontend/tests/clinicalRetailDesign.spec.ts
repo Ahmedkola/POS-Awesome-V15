@@ -59,7 +59,7 @@ describe("Clinical-retail UI foundation", () => {
 		expect(theme).toContain("@media (prefers-reduced-motion: reduce)");
 	});
 
-	it("uses an intentional colorful cashier action hierarchy outside rugged counter grid", () => {
+	it("uses neutral utilities and semantic checkout actions outside rugged counter grid", () => {
 		const actions = source(
 			"components",
 			"pos",
@@ -68,7 +68,9 @@ describe("Clinical-retail UI foundation", () => {
 		);
 
 		expect(actions).toContain("summary-btn--utility");
-		expect(actions).toContain("summary-btn--management");
+		expect(actions).toContain(
+			"--summary-action-bg: var(--pos-surface-raised)",
+		);
 		expect(actions).toContain("summary-btn--danger");
 		expect(actions).toContain(
 			"background: var(--pos-action-pay) !important",

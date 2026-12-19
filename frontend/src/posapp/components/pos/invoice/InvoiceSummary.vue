@@ -143,17 +143,23 @@
 				<div v-if="!useCompactSaleDock || exchangeSession" class="summary-hero">
 					<div class="summary-hero__copy">
 						<span class="summary-hero__eyebrow">{{ __("Active sale") }}</span>
-						<strong class="summary-hero__amount">
-							{{ currencySymbol(displayCurrency) }}{{ formatCurrency(subtotal) }}
-						</strong>
+						<MoneyAmount
+							class="summary-hero__amount"
+							:amount="formatCurrency(subtotal)"
+							:symbol="currencySymbol(displayCurrency)"
+							:currency="displayCurrency"
+						/>
 						<div class="summary-hero__meta">
 							<span
 								>{{ formatFloat(total_qty, hide_qty_decimals ? 0 : undefined) }}
 								{{ __("qty") }}</span
 							>
 							<span>
-								{{ currencySymbol(displayCurrency)
-								}}{{ formatCurrency(total_items_discount_amount) }}
+								<MoneyAmount
+									:amount="formatCurrency(total_items_discount_amount)"
+									:symbol="currencySymbol(displayCurrency)"
+									:currency="displayCurrency"
+								/>
 								{{ __("discount") }}
 							</span>
 						</div>
@@ -174,7 +180,6 @@
 							@focus="handleAdditionalDiscountFocus"
 							@blur="handleAdditionalDiscountBlur"
 							:label="frappe._('Additional Discount')"
-							prepend-inner-icon="mdi-cash-minus"
 							variant="solo"
 							density="compact"
 							color="warning"
@@ -184,6 +189,7 @@
 								!!discount_percentage_offer_name
 							"
 							class="summary-field summary-field--dock"
+							hide-details="auto"
 						/>
 
 						<v-text-field
@@ -201,9 +207,8 @@
 							@focus="handleAdditionalDiscountPercentageFocus"
 							@blur="handleAdditionalDiscountPercentageBlur"
 							:rules="[isNumber]"
-							:label="frappe._('Additional Discount %')"
+							:label="frappe._('Additional Discount')"
 							suffix="%"
-							prepend-inner-icon="mdi-percent"
 							variant="solo"
 							density="compact"
 							color="warning"
@@ -212,6 +217,7 @@
 								!!discount_percentage_offer_name
 							"
 							class="summary-field summary-field--dock"
+							hide-details="auto"
 						/>
 					</div>
 				</div>
@@ -346,6 +352,7 @@ import {
 	getDocumentSourceOption,
 	shouldShowDocumentSourceSelector,
 } from "../../../utils/documentSources";
+import MoneyAmount from "../../ui/MoneyAmount.vue";
 import InvoiceActionButtons from "./InvoiceActionButtons.vue";
 import ParkedOrdersList from "./ParkedOrdersList.vue";
 import DocumentSourceSelector from "../shared/DocumentSourceSelector.vue";
@@ -848,61 +855,55 @@ defineExpose({
 }
 
 .summary-hero {
-	position: relative;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 14px;
-	padding: 15px 16px 15px 20px;
+	flex-wrap: wrap;
+	gap: var(--pos-space-4);
+	padding: var(--pos-space-4);
 	border-radius: var(--pos-radius-md);
 	background: var(--pos-surface-muted);
 	border: 1px solid var(--pos-border-light);
-	overflow: hidden;
-}
-
-.summary-hero::before {
-	content: "";
-	position: absolute;
-	inset-block: 0;
-	inset-inline-start: 0;
-	width: 5px;
-	background: var(--pos-primary);
 }
 
 .summary-hero__copy {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
+	gap: 6px;
 	min-width: 0;
+	flex: 1 1 160px;
 }
 
 .summary-hero__eyebrow {
-	font-size: 0.72rem;
-	font-weight: 750;
-	text-transform: uppercase;
-	letter-spacing: 0.08em;
+	font-size: 12px;
+	font-weight: 500;
 	color: var(--pos-text-secondary);
 }
 
 .summary-hero__amount {
-	font-family: var(--pos-font-display);
-	font-size: clamp(1.35rem, 2vw, 1.9rem);
-	font-weight: 750;
-	line-height: 1.1;
-	font-variant-numeric: tabular-nums;
+	font-family: var(--pos-font-sans);
+	font-size: clamp(1.6rem, 2vw, 2rem);
+	font-weight: 700;
 	color: var(--pos-text-primary);
 }
 
 .summary-hero__meta {
 	display: flex;
+	align-items: baseline;
 	flex-wrap: wrap;
-	gap: 8px 14px;
-	font-size: 0.84rem;
+	gap: 6px 16px;
+	font-size: 12px;
 	color: var(--pos-text-secondary);
 }
 
+.summary-hero__meta :deep(.money-amount__symbol) {
+	font-size: 1em;
+}
+
 .summary-hero__field-wrap {
-	width: min(260px, 100%);
+	flex: 0 1 220px;
+	min-width: min(100%, 180px);
+	max-width: 100%;
 }
 
 .invoice-summary-actions {
@@ -915,7 +916,7 @@ defineExpose({
 }
 
 .summary-field:hover {
-	box-shadow: 0 0 0 1px var(--pos-border);
+	box-shadow: none;
 }
 
 .summary-field--alert {
@@ -958,6 +959,7 @@ defineExpose({
 	}
 
 	.summary-hero__field-wrap {
+		flex: 0 1 auto;
 		width: 100%;
 	}
 

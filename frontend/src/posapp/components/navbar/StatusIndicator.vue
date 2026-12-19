@@ -8,12 +8,12 @@
 					:title="combinedStatusText"
 					:aria-label="combinedStatusText"
 					:class="[
-						'status-btn-enhanced',
+						'status-btn-enhanced pos-navbar-control',
 						{
 							'status-btn-enhanced--checking': props.serverConnecting,
 						},
 					]"
-					:color="statusColor"
+					:color="statusTone"
 					aria-haspopup="dialog"
 					@click="emit('toggle-panel')"
 				>
@@ -27,7 +27,7 @@
 						data-test="status-bootstrap-warning-indicator"
 						class="status-bootstrap-warning-indicator"
 					/>
-					<v-icon :color="statusColor">{{ statusIcon }}</v-icon>
+					<v-icon :color="statusTone">{{ statusIcon }}</v-icon>
 				</v-btn>
 			</template>
 			<div class="status-tooltip">
@@ -96,6 +96,12 @@ const emit = defineEmits<{
 // @ts-ignore
 const __ = (window as any).__ || ((text: string) => text);
 const DEBUG = false;
+
+const statusTone = computed(() => {
+	if (statusColor.value === "green") return "success";
+	if (statusColor.value === "red") return "error";
+	return "warning";
+});
 
 const statusColor = computed(() => {
 	/**
@@ -257,20 +263,6 @@ const connectivityLabel = computed(() => {
 	/* Reduced margin */
 }
 
-.status-btn-enhanced {
-	background: var(--pos-hover-bg) !important;
-	border: 1px solid var(--pos-border);
-	transition: all 0.3s ease;
-	padding: 4px;
-	position: relative;
-	/* Reduced padding */
-}
-
-.status-btn-enhanced:hover {
-	background: var(--pos-focus-bg) !important;
-	transform: scale(1.05);
-}
-
 .status-btn-enhanced--checking {
 	box-shadow: 0 0 0 2px rgba(255, 152, 0, 0.18);
 }
@@ -339,11 +331,11 @@ const connectivityLabel = computed(() => {
 }
 
 .status-title-inline.status-connected {
-	color: #4caf50;
+	color: var(--pos-success);
 }
 
 .status-title-inline.status-offline {
-	color: #f44336;
+	color: var(--pos-error);
 }
 
 .status-subtitle-inline {
@@ -355,6 +347,15 @@ const connectivityLabel = computed(() => {
 
 .status-section-enhanced .status-info-always-visible {
 	min-width: unset;
+}
+
+@media (max-width: 600px) {
+	.status-info-always-visible {
+		display: none;
+	}
+	.status-section-enhanced {
+		margin: 0 !important;
+	}
 }
 
 @keyframes status-spin {

@@ -13,7 +13,7 @@
 				:variant="isMobile ? 'text' : 'elevated'"
 				:icon="isMobile"
 				:class="[
-					'menu-btn-compact pos-themed-button',
+					'menu-btn-compact pos-navbar-control pos-themed-button',
 					isMobile ? 'mobile-menu-btn' : 'desktop-menu-btn',
 				]"
 				:aria-label="__('Open actions menu')"
@@ -107,11 +107,13 @@
 						@click="handleAction({ handler: 'goDesk' })"
 					>
 						<div class="settings-launch-card__icon">
-							<v-icon color="white" size="18">mdi-view-dashboard-outline</v-icon>
+							<v-icon size="22">mdi-view-dashboard-outline</v-icon>
 						</div>
 						<div class="settings-launch-card__copy">
 							<div class="settings-launch-card__title">{{ __("Switch to Desk") }}</div>
-							<div class="settings-launch-card__subtitle">{{ __("Return to ERPNext Desk") }}</div>
+							<div class="settings-launch-card__subtitle">
+								{{ __("Return to ERPNext Desk") }}
+							</div>
 						</div>
 					</button>
 
@@ -122,7 +124,7 @@
 						@click="openSettingsPanel"
 					>
 						<div class="settings-launch-card__icon">
-							<v-icon color="white" size="18">mdi-cog-outline</v-icon>
+							<v-icon size="22" aria-hidden="true">mdi-cog-outline</v-icon>
 						</div>
 						<div class="settings-launch-card__copy">
 							<div class="settings-launch-card__title">{{ __("Settings") }}</div>
@@ -547,7 +549,14 @@ export default {
 							tone: "primary",
 							handler: "goDesk",
 						},
-						{ id: "safe-refresh", label: __("Safe Refresh"), subtitle: __("Save cart and review pending work before reloading"), icon: "mdi-refresh", tone: "info", handler: "safeRefresh" },
+						{
+							id: "safe-refresh",
+							label: __("Safe Refresh"),
+							subtitle: __("Save cart and review pending work before reloading"),
+							icon: "mdi-refresh",
+							tone: "info",
+							handler: "safeRefresh",
+						},
 						{
 							id: "check-for-updates",
 							label: __("Check for Updates"),
@@ -668,7 +677,9 @@ export default {
 					break;
 				}
 				case "safeRefresh":
-					this.closeMenu(); requestSafeRefresh(); break;
+					this.closeMenu();
+					requestSafeRefresh();
+					break;
 				case "openEmployeeSwitch":
 					this.closeMenu();
 					this.$emit("open-employee-switch");
@@ -928,66 +939,17 @@ export default {
 
 <style scoped>
 /* Elite Menu Button - Refined Navbar Integration */
-.menu-btn-compact {
-	margin-left: 8px;
-	margin-right: 4px;
-	padding: 6px 16px;
-	border-radius: 20px;
-	font-weight: 500;
-	text-transform: none;
-	font-size: 13px;
-	letter-spacing: 0.5px;
-	box-shadow: none;
-	transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-	background: var(--pos-hover-bg) !important;
-	border: 1px solid var(--pos-border);
-	backdrop-filter: blur(8px);
-	min-width: 90px;
-	height: 36px;
-	color: var(--pos-primary) !important;
-}
 
 /* Mobile Menu Button Styles */
-.mobile-menu-btn {
-	margin: 0 !important;
-	padding: 6px !important;
-	border-radius: 12px !important;
-	min-width: 36px !important;
-	max-width: 36px !important;
-	width: 36px !important;
-	height: 36px !important;
-	background: var(--pos-hover-bg) !important;
-	border: 1px solid var(--pos-border) !important;
-}
-
-.mobile-menu-btn:hover {
-	background: var(--pos-focus-bg) !important;
-	border-color: var(--pos-primary) !important;
-	transform: translateY(-1px);
-}
 
 /* Desktop Menu Button - keep existing styling */
-.desktop-menu-btn {
-	/* Inherits from .menu-btn-compact */
-}
 
 /* Elite menu button text and icon colors */
-.menu-btn-compact .v-btn__content {
-	color: var(--pos-primary) !important;
-	font-weight: 500;
-}
 
 .menu-btn-compact .pos-text-primary,
 .menu-btn-compact .v-icon {
 	color: var(--pos-primary) !important;
 	transition: color 0.25s ease;
-}
-
-.menu-btn-compact:hover {
-	transform: translateY(-1px);
-	box-shadow: 0 4px 12px var(--pos-shadow);
-	background: var(--pos-focus-bg) !important;
-	border-color: var(--pos-primary);
 }
 
 .menu-btn-compact:hover .v-btn__content,
@@ -1209,8 +1171,7 @@ export default {
 }
 
 .quick-action-card--primary .quick-action-card__icon,
-.settings-action--primary .settings-action__icon,
-.settings-launch-card__icon {
+.settings-action--primary .settings-action__icon {
 	background: linear-gradient(135deg, #1976d2 0%, #42a5f5 100%);
 }
 
@@ -1236,6 +1197,12 @@ export default {
 
 .settings-action--danger .settings-action__icon {
 	background: linear-gradient(135deg, #d32f2f 0%, #f44336 100%);
+}
+
+.settings-launch-card__icon {
+	background: var(--pos-primary-container);
+	color: var(--pos-primary);
+	border: 1px solid var(--pos-border-light);
 }
 
 .settings-launch-card {
@@ -1479,14 +1446,6 @@ export default {
 	.menu-header-compact {
 		padding: 10px 14px 8px;
 	}
-
-	.menu-btn-compact {
-		margin-left: 6px;
-		padding: 5px 14px;
-		min-width: 85px;
-		height: 34px;
-		font-size: 12px;
-	}
 }
 
 @media (max-width: 480px) {
@@ -1503,11 +1462,6 @@ export default {
 
 	.menu-header-compact {
 		padding: 9px 12px 7px;
-	}
-
-	.menu-btn-compact {
-		min-width: 80px;
-		height: 32px;
 	}
 }
 
@@ -1541,15 +1495,6 @@ export default {
 
 /* Dark Theme Adjustments */
 /* Theme-aware compact menu styling */
-.menu-btn-compact {
-	background: linear-gradient(135deg, #90caf9 0%, #42a5f5 100%);
-	color: var(--pos-text-primary) !important;
-}
-
-.menu-btn-compact:hover {
-	background: linear-gradient(135deg, #64b5f6 0%, #1976d2 100%);
-	box-shadow: 0 4px 12px rgba(144, 202, 249, 0.3);
-}
 
 .menu-card-compact {
 	background: var(--pos-card-bg) !important;

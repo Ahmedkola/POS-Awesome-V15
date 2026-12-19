@@ -30,7 +30,7 @@
 .awesome-dashboard-view .dashboard-tabs {
 	background: var(--dashboard-tabs-bg);
 	border: 1px solid var(--pos-border);
-	border-radius: 14px;
+	border-radius: var(--pos-radius-md);
 	padding: 6px;
 	border-bottom: 1px solid var(--pos-border);
 	margin-top: 22px;
@@ -102,8 +102,8 @@
 }
 
 .awesome-dashboard-view .metric-card {
-	border-radius: 14px;
-	padding: 22px;
+	border-radius: var(--pos-radius-md);
+	padding: var(--pos-space-4);
 	background: var(--pos-card-bg);
 	border: 1px solid var(--pos-border);
 	min-height: 126px;
@@ -129,7 +129,7 @@
 
 .awesome-dashboard-view .metric-card__value {
 	font-size: clamp(1.4rem, 2vw, 1.9rem);
-	font-weight: 700;
+	font-weight: 500;
 	color: var(--pos-text-primary);
 	overflow-wrap: anywhere;
 }
@@ -144,8 +144,8 @@
 
 .awesome-dashboard-view .dashboard-card {
 	height: 100%;
-	border-radius: 18px;
-	padding: 22px;
+	border-radius: var(--pos-radius-lg);
+	padding: var(--pos-space-4);
 	background: var(--pos-card-bg);
 	border: 1px solid var(--pos-border);
 	display: flex;
@@ -270,7 +270,7 @@
 
 .awesome-dashboard-view .summary-metric__value {
 	font-size: 1.15rem;
-	font-weight: 700;
+	font-weight: 500;
 	color: var(--pos-text-primary);
 	overflow-wrap: anywhere;
 }
@@ -396,7 +396,7 @@
 }
 
 .awesome-dashboard-view .supplier-row__amount {
-	font-weight: 700;
+	font-weight: 500;
 	color: var(--pos-text-primary);
 	white-space: nowrap;
 	text-align: right;

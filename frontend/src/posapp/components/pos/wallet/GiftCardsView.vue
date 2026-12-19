@@ -322,10 +322,8 @@ const topUpCard = async () => {
 	justify-content: space-between;
 	gap: 16px;
 	padding: 24px;
-	border-radius: 22px;
-	background:
-		radial-gradient(circle at top right, rgba(var(--v-theme-primary), 0.18), transparent 38%),
-		linear-gradient(145deg, rgba(var(--v-theme-primary), 0.1), rgba(var(--v-theme-surface), 0.92));
+	border-radius: var(--pos-radius-lg);
+	background: var(--pos-surface-muted);
 	border: 1px solid rgba(var(--v-theme-primary), 0.12);
 }
 
@@ -361,7 +359,7 @@ const topUpCard = async () => {
 	font-size: 0.72rem;
 	font-weight: 700;
 	letter-spacing: 0.08em;
-	text-transform: uppercase;
+	text-transform: none;
 	color: var(--pos-text-secondary);
 }
 
@@ -385,15 +383,13 @@ const topUpCard = async () => {
 
 .gift-cards-view__panel {
 	padding: 18px;
-	border-radius: 18px;
+	border-radius: var(--pos-radius-lg);
 	border: 1px solid var(--pos-border-light);
-	background: linear-gradient(180deg, rgba(var(--v-theme-surface), 0.96), var(--pos-surface-raised));
+	background: var(--pos-surface-raised);
 }
 
 .gift-cards-view__panel--hero {
-	background:
-		radial-gradient(circle at top left, rgba(var(--v-theme-primary), 0.1), transparent 42%),
-		linear-gradient(180deg, rgba(var(--v-theme-surface), 0.98), var(--pos-surface-muted));
+	background: var(--pos-surface-muted);
 }
 
 .gift-cards-view__scan-tip {
@@ -425,7 +421,7 @@ const topUpCard = async () => {
 	flex-direction: column;
 	gap: 6px;
 	padding: 12px 14px;
-	border-radius: 16px;
+	border-radius: var(--pos-radius-md);
 	background: rgba(var(--v-theme-primary), 0.08);
 	border: 1px solid rgba(var(--v-theme-primary), 0.12);
 }
@@ -435,7 +431,7 @@ const topUpCard = async () => {
 	font-size: 0.74rem;
 	font-weight: 700;
 	letter-spacing: 0.08em;
-	text-transform: uppercase;
+	text-transform: none;
 	color: var(--pos-text-secondary);
 }
 
@@ -485,16 +481,15 @@ const topUpCard = async () => {
 	flex-direction: column;
 	gap: 6px;
 	padding: 16px;
-	border-radius: 16px;
+	border-radius: var(--pos-radius-md);
 	border: 1px solid rgba(var(--v-theme-primary), 0.1);
-	background:
-		linear-gradient(180deg, rgba(var(--v-theme-primary), 0.04), transparent 32%), var(--pos-surface-muted);
+	background: var(--pos-surface-muted);
 }
 
 .gift-cards-view__stat span {
 	font-size: 0.78rem;
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
+	text-transform: none;
+	letter-spacing: 0;
 	color: var(--pos-text-secondary);
 }
 

@@ -177,7 +177,11 @@ export function normalizeDateForBackend(date: any): string | null {
 
 	if (date instanceof Date) {
 		if (Number.isNaN(date.getTime())) return null;
-		return buildIsoDate(date.getFullYear(), date.getMonth() + 1, date.getDate());
+		return buildIsoDate(
+			date.getFullYear(),
+			date.getMonth() + 1,
+			date.getDate(),
+		);
 	}
 
 	const normalized = fromArabicNumerals(String(date)).trim();
@@ -202,7 +206,89 @@ export function normalizeDateForBackend(date: any): string | null {
 		return null;
 	}
 
-	return buildIsoDate(parsed.getFullYear(), parsed.getMonth() + 1, parsed.getDate());
+	return buildIsoDate(
+		parsed.getFullYear(),
+		parsed.getMonth() + 1,
+		parsed.getDate(),
+	);
+}
+
+/** Normalize display precision without changing stored values or accounting rounding. */
+export function displayPrecision(
+	value: unknown,
+	fallback: unknown = 2,
+): number {
+	const parsed = Number(value);
+	if (
+		value !== null &&
+		value !== undefined &&
+		value !== "" &&
+		Number.isFinite(parsed)
+	) {
+		return Math.min(20, Math.max(0, Math.trunc(parsed)));
+	}
+	const defaultValue = Number(fallback);
+	return Number.isFinite(defaultValue)
+		? Math.min(20, Math.max(0, Math.trunc(defaultValue)))
+		: 2;
+}
+
+/** Currency metadata may be unavailable during an offline cold start. */
+export function currencySymbol(currency?: string): string {
+	if (!currency) return "";
+	return (
+		(typeof get_currency_symbol === "function"
+			? get_currency_symbol(currency)
+			: "") || currency
+	);
+}
+
+/** One display formatter for composition API and legacy screens. No business calculations. */
+export function formatMoney(
+	value: unknown,
+	currencyOrPrecision?: string | number,
+	precision?: number,
+	defaultPrecision: unknown = 2,
+): string {
+	const parsed = Number(
+		fromArabicNumerals(String(value ?? 0)).replace(/,/g, ""),
+	);
+	const number = Number.isFinite(parsed) ? parsed : 0;
+	const currency =
+		typeof currencyOrPrecision === "string"
+			? currencyOrPrecision
+			: undefined;
+	const digits = displayPrecision(
+		currency ? precision : currencyOrPrecision,
+		defaultPrecision,
+	);
+	const locale = getNumberLocale();
+	const options = {
+		minimumFractionDigits: digits,
+		maximumFractionDigits: digits,
+		useGrouping: true,
+	};
+	const amount = toArabicNumerals(number.toLocaleString(locale, options));
+	if (!currency) return amount;
+	// Intl owns sign and symbol position, including RTL. Retain the site's currency symbol.
+	try {
+		return toArabicNumerals(
+			new Intl.NumberFormat(locale, {
+				...options,
+				style: "currency",
+				currency,
+			})
+				.formatToParts(number)
+				.map((part) =>
+					part.type === "currency"
+						? currencySymbol(currency)
+						: part.value,
+				)
+				.join(""),
+		);
+	} catch {
+		return `${currencySymbol(currency)}\u00a0${amount}`;
+	}
 }
 
 // --- Composable: useFormat ---
@@ -219,7 +305,7 @@ export function useFormat() {
 			uiStore.posProfile?.posa_decimal_precision as any,
 		);
 		return isNaN(prec)
-			? frappe.defaults.get_default("float_precision") || 2
+			? (frappe.defaults.get_default("float_precision") ?? 2)
 			: prec;
 	});
 
@@ -228,7 +314,7 @@ export function useFormat() {
 			uiStore.posProfile?.posa_decimal_precision as any,
 		);
 		return isNaN(prec)
-			? frappe.defaults.get_default("currency_precision") || 2
+			? (frappe.defaults.get_default("currency_precision") ?? 2)
 			: prec;
 	});
 
@@ -250,40 +336,17 @@ export function useFormat() {
 	/**
 	 * Formats a value as currency.
 	 */
-	const formatCurrency = (value: any, currencyOrPrecision?: string | number, precision?: number): string => {
-		const val = value === null || value === undefined ? 0 : value;
-		let number = Number(fromArabicNumerals(String(val)).replace(/,/g, ""));
-		if (isNaN(number)) number = 0;
-
-		let currency: string | undefined;
-		let prec: number;
-
-		if (typeof currencyOrPrecision === "string") {
-			currency = currencyOrPrecision;
-			prec = precision !== undefined ? Number(precision) : Number(currency_precision.value);
-		} else {
-			prec = currencyOrPrecision !== undefined ? Number(currencyOrPrecision) : Number(currency_precision.value);
-		}
-
-		if (!Number.isInteger(prec) || prec < 0 || prec > 20) {
-			prec = Math.min(Math.max(prec || 2, 0), 20);
-		}
-
-		const locale = getNumberLocale();
-		let formatted = number.toLocaleString(locale, {
-			minimumFractionDigits: prec,
-			maximumFractionDigits: prec,
-			useGrouping: true,
-		});
-
-		formatted = toArabicNumerals(formatted);
-
-		if (currency) {
-			formatted = `${currencySymbol(currency)}${formatted}`;
-		}
-
-		return formatted;
-	};
+	const formatCurrency = (
+		value: any,
+		currencyOrPrecision?: string | number,
+		precision?: number,
+	): string =>
+		formatMoney(
+			value,
+			currencyOrPrecision,
+			precision,
+			currency_precision.value,
+		);
 
 	/**
 	 * Formats a value as a float.
@@ -309,10 +372,6 @@ export function useFormat() {
 		});
 
 		return toArabicNumerals(formatted);
-	};
-
-	const currencySymbol = (currency: string): string => {
-		return get_currency_symbol(currency);
 	};
 
 	const isNumber = (value: any): boolean | string => {
@@ -412,39 +471,18 @@ export default {
 				rounding_method || "Banker's Rounding (legacy)",
 			);
 		},
-		formatCurrency(this: any, value: any, currencyOrPrecision?: string | number, precision?: number): string {
-			const val = value === null || value === undefined ? 0 : value;
-			let number = Number(
-				fromArabicNumerals(String(val)).replace(/,/g, ""),
+		formatCurrency(
+			this: any,
+			value: any,
+			currencyOrPrecision?: string | number,
+			precision?: number,
+		): string {
+			return formatMoney(
+				value,
+				currencyOrPrecision,
+				precision,
+				this.currency_precision ?? 2,
 			);
-			if (isNaN(number)) number = 0;
-
-			let currency: string | undefined;
-			let prec: number;
-
-			if (typeof currencyOrPrecision === "string") {
-				currency = currencyOrPrecision;
-				prec = precision !== undefined ? Number(precision) : Number(this.currency_precision || 2);
-			} else {
-				prec = currencyOrPrecision !== undefined ? Number(currencyOrPrecision) : Number(this.currency_precision || 2);
-			}
-
-			if (!Number.isInteger(prec) || prec < 0 || prec > 20) {
-				prec = Math.min(Math.max(prec || 2, 0), 20);
-			}
-			const locale = getNumberLocale();
-			let formatted = number.toLocaleString(locale, {
-				minimumFractionDigits: prec,
-				maximumFractionDigits: prec,
-				useGrouping: true,
-			});
-			formatted = toArabicNumerals(formatted);
-
-			if (currency) {
-				formatted = `${this.currencySymbol(currency)}${formatted}`;
-			}
-
-			return formatted;
 		},
 		formatFloat(this: any, value: any, precision?: number): string {
 			const val = value === null || value === undefined ? 0 : value;
@@ -468,7 +506,7 @@ export default {
 			return toArabicNumerals(formatted);
 		},
 		currencySymbol(currency: string): string {
-			return get_currency_symbol(currency);
+			return currencySymbol(currency);
 		},
 		isNumber(value: any): boolean | string {
 			const westernValue = fromArabicNumerals(String(value));
@@ -532,9 +570,9 @@ export default {
 	},
 	mounted(this: any) {
 		this.float_precision =
-			frappe.defaults.get_default("float_precision") || 2;
+			frappe.defaults.get_default("float_precision") ?? 2;
 		this.currency_precision =
-			frappe.defaults.get_default("currency_precision") || 2;
+			frappe.defaults.get_default("currency_precision") ?? 2;
 
 		const updatePrecision = (data: any) => {
 			const profile = data.pos_profile || data;

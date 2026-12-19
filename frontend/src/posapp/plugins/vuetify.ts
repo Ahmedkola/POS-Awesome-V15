@@ -144,6 +144,43 @@ const darkTheme = {
 export default createVuetify({
 	components,
 	directives,
+	// Shared component policy; explicit screen settings still take precedence.
+	defaults: {
+		VBtn: { variant: "flat", rounded: "lg" },
+		VCard: { elevation: 0, rounded: "lg" },
+		VIcon: { size: 20 },
+		VTextField: {
+			variant: "outlined",
+			density: "comfortable",
+			color: "primary",
+		},
+		VTextarea: {
+			variant: "outlined",
+			density: "comfortable",
+			color: "primary",
+		},
+		VSelect: {
+			variant: "outlined",
+			density: "comfortable",
+			color: "primary",
+		},
+		VAutocomplete: {
+			variant: "outlined",
+			density: "comfortable",
+			color: "primary",
+		},
+		VCombobox: {
+			variant: "outlined",
+			density: "comfortable",
+			color: "primary",
+		},
+		VDialog: { contentClass: "pos-overlay", scrollable: true },
+		VMenu: { contentClass: "pos-overlay", elevation: 2 },
+		VTooltip: { contentClass: "pos-overlay posa-theme-tooltip" },
+		VList: { density: "comfortable", rounded: "lg" },
+		VDataTable: { hover: true },
+		VDataTableVirtual: { hover: true },
+	},
 	locale: {
 		rtl:
 			typeof frappe !== "undefined" && frappe.utils

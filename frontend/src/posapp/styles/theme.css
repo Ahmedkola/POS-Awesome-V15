@@ -5,9 +5,8 @@
 
 :root {
 	/* Clinical-retail foundation */
-	--pos-font-sans: "Aptos", "Segoe UI Variable", "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif;
-	--pos-font-display:
-		"Aptos Display", "Segoe UI Variable Display", "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif;
+	--pos-font-sans: "Roboto", "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif;
+	--pos-font-display: "Roboto", "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif;
 	--pos-control-height: 44px;
 	--pos-control-height-compact: 38px;
 	--pos-action-pay: #16784a;
@@ -18,7 +17,7 @@
 	--pos-action-danger-hover: #8c1d18;
 	--pos-focus-ring: #0b7a75;
 	--pos-focus-halo: rgba(11, 122, 117, 0.2);
-	--pos-elevation-1: 0 1px 2px rgba(19, 43, 40, 0.06), 0 4px 12px rgba(19, 43, 40, 0.04);
+	--pos-elevation-1: none;
 	--pos-elevation-2: 0 8px 24px rgba(19, 43, 40, 0.08), 0 2px 6px rgba(19, 43, 40, 0.05);
 	--pos-elevation-3: 0 18px 48px rgba(19, 43, 40, 0.14), 0 4px 12px rgba(19, 43, 40, 0.08);
 
@@ -77,10 +76,10 @@
 	--pos-shadow-light: rgba(0, 0, 0, 0.05);
 
 	/* Interactive Colors */
-	--pos-hover-bg: rgba(25, 118, 210, 0.04);
-	--pos-pressed-bg: rgba(25, 118, 210, 0.08);
-	--pos-selected-bg: rgba(25, 118, 210, 0.12);
-	--pos-focus-bg: rgba(25, 118, 210, 0.06);
+	--pos-hover-bg: rgba(0, 109, 114, 0.04);
+	--pos-pressed-bg: rgba(0, 109, 114, 0.08);
+	--pos-selected-bg: rgba(0, 109, 114, 0.12);
+	--pos-focus-bg: rgba(0, 109, 114, 0.06);
 
 	/* Card and Component Backgrounds */
 	--pos-card-bg: #ffffff;
@@ -137,7 +136,7 @@
 	--pos-action-primary-hover: #084d96;
 	--pos-action-danger: #b3261e;
 	--pos-action-danger-hover: #8c1d18;
-	--pos-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.25), 0 4px 14px rgba(0, 0, 0, 0.18);
+	--pos-elevation-1: none;
 	--pos-elevation-2: 0 10px 28px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.22);
 	--pos-elevation-3: 0 20px 52px rgba(0, 0, 0, 0.44), 0 6px 16px rgba(0, 0, 0, 0.3);
 	/* Primary Background Colors */
@@ -235,72 +234,72 @@ body[data-page-route="posapp"] {
 
 /* Utility Classes for Theme Colors - Scoped to POSApp */
 .posapp,
-.posapp .v-application,
-.posapp .v-application__wrap,
-.posapp .v-main,
-.posapp .v-main__wrap {
+:is(.posapp, .pos-overlay) .v-application,
+:is(.posapp, .pos-overlay) .v-application__wrap,
+:is(.posapp, .pos-overlay) .v-main,
+:is(.posapp, .pos-overlay) .v-main__wrap {
 	background-color: var(--pos-bg-secondary);
 	color: var(--pos-text-primary);
 	font-family: var(--pos-font-sans);
 }
 
-.posapp h1,
-.posapp h2,
-.posapp h3,
-.posapp h4,
-.posapp h5,
-.posapp h6,
-.posapp .text-h1,
-.posapp .text-h2,
-.posapp .text-h3,
-.posapp .text-h4,
-.posapp .text-h5,
-.posapp .text-h6 {
+:is(.posapp, .pos-overlay) h1,
+:is(.posapp, .pos-overlay) h2,
+:is(.posapp, .pos-overlay) h3,
+:is(.posapp, .pos-overlay) h4,
+:is(.posapp, .pos-overlay) h5,
+:is(.posapp, .pos-overlay) h6,
+:is(.posapp, .pos-overlay) .text-h1,
+:is(.posapp, .pos-overlay) .text-h2,
+:is(.posapp, .pos-overlay) .text-h3,
+:is(.posapp, .pos-overlay) .text-h4,
+:is(.posapp, .pos-overlay) .text-h5,
+:is(.posapp, .pos-overlay) .text-h6 {
 	font-family: var(--pos-font-display);
 	letter-spacing: -0.015em;
 }
 
-.posapp strong,
-.posapp .font-weight-bold,
-.posapp .font-weight-semibold {
-	font-weight: 650 !important;
+:is(.posapp, .pos-overlay) strong,
+:is(.posapp, .pos-overlay) .font-weight-bold,
+:is(.posapp, .pos-overlay) .font-weight-semibold {
+	font-weight: 700 !important;
 }
 
-.posapp .pos-bg-primary {
+:is(.posapp, .pos-overlay) .pos-bg-primary {
 	background-color: var(--pos-bg-primary) !important;
 }
-.posapp .pos-bg-secondary {
+:is(.posapp, .pos-overlay) .pos-bg-secondary {
 	background-color: var(--pos-bg-secondary) !important;
 }
-.posapp .pos-bg-surface {
+:is(.posapp, .pos-overlay) .pos-bg-surface {
 	background-color: var(--pos-surface) !important;
 }
-.posapp .pos-bg-card {
+:is(.posapp, .pos-overlay) .pos-bg-card {
 	background-color: var(--pos-card-bg) !important;
 }
-.posapp .pos-bg-raised {
+:is(.posapp, .pos-overlay) .pos-bg-raised {
 	background-color: var(--pos-surface-raised) !important;
 }
-.posapp .pos-bg-muted {
+:is(.posapp, .pos-overlay) .pos-bg-muted {
 	background-color: var(--pos-surface-muted) !important;
 }
 
-.posapp .pos-text-primary {
+:is(.posapp, .pos-overlay) .pos-text-primary {
 	color: var(--pos-text-primary) !important;
 }
-.posapp .pos-text-secondary {
+:is(.posapp, .pos-overlay) .pos-text-secondary {
 	color: var(--pos-text-secondary) !important;
 }
 
-.posapp .pos-border {
+:is(.posapp, .pos-overlay) .pos-border {
 	border-color: var(--pos-border) !important;
 }
-.posapp .pos-border-light {
+:is(.posapp, .pos-overlay) .pos-border-light {
 	border-color: var(--pos-border-light) !important;
 }
 
 /* Theme-aware component base styles - Scoped to POSApp */
-.posapp .pos-themed-card {
+:is(.posapp, .pos-overlay) .pos-themed-card {
 	background-color: var(--pos-surface-raised);
 	color: var(--pos-text-primary);
 	border: 1px solid var(--pos-border);
@@ -308,7 +307,7 @@ body[data-page-route="posapp"] {
 	box-shadow: var(--pos-elevation-1);
 }
 
-.posapp .pos-themed-input {
+:is(.posapp, .pos-overlay) .pos-themed-input {
 	background-color: var(--pos-input-bg);
 	color: var(--pos-text-primary);
 	border-color: var(--pos-border);
@@ -316,13 +315,13 @@ body[data-page-route="posapp"] {
 }
 
 /* Ensure inputs adapt to the active theme without per-component overrides */
-.posapp .pos-themed-input :deep(.v-field__input),
-.posapp .pos-themed-input :deep(input),
-.posapp .pos-themed-input :deep(.v-label) {
+:is(.posapp, .pos-overlay) .pos-themed-input :is(.v-field__input),
+:is(.posapp, .pos-overlay) .pos-themed-input :is(input),
+:is(.posapp, .pos-overlay) .pos-themed-input :is(.v-label) {
 	color: var(--pos-text-primary) !important;
 }
 
-.posapp .pos-themed-input :deep(.v-field__overlay) {
+:is(.posapp, .pos-overlay) .pos-themed-input :is(.v-field__overlay) {
 	background-color: var(--pos-input-bg) !important;
 }
 
@@ -366,128 +365,308 @@ body[data-page-route="posapp"] {
 	flex-wrap: nowrap;
 }
 
-.posapp .pos-themed-button {
+:is(.posapp, .pos-overlay) .pos-themed-button {
 	background-color: var(--pos-button-bg);
 	color: var(--pos-text-primary);
 	border-color: var(--pos-border);
 }
 
-.posapp .pos-themed-button:hover {
+:is(.posapp, .pos-overlay) .pos-themed-button:hover {
 	background-color: var(--pos-hover-bg);
 }
 
-.posapp .pos-themed-menu {
+:is(.posapp, .pos-overlay) .pos-themed-menu {
 	background-color: var(--pos-menu-bg);
 	color: var(--pos-text-primary);
 	border-color: var(--pos-border);
 }
 
-.posapp .v-card,
-.posapp .v-sheet,
-.posapp .v-list,
-.posapp .v-table,
-.posapp .v-data-table-virtual,
-.posapp .v-table__wrapper,
-.posapp .v-data-table,
-.posapp .v-toolbar,
-.posapp .v-tabs,
-.posapp .v-window,
-.posapp .v-window-item {
+:is(.posapp, .pos-overlay) .v-card,
+:is(.posapp, .pos-overlay) .v-sheet,
+:is(.posapp, .pos-overlay) .v-list,
+:is(.posapp, .pos-overlay) .v-table,
+:is(.posapp, .pos-overlay) .v-data-table-virtual,
+:is(.posapp, .pos-overlay) .v-table__wrapper,
+:is(.posapp, .pos-overlay) .v-data-table,
+:is(.posapp, .pos-overlay) .v-toolbar,
+:is(.posapp, .pos-overlay) .v-tabs,
+:is(.posapp, .pos-overlay) .v-window,
+:is(.posapp, .pos-overlay) .v-window-item {
 	background-color: var(--pos-card-bg);
 	color: var(--pos-text-primary);
 }
 
-.posapp .v-table thead,
-.posapp .v-table thead tr,
-.posapp .v-table thead th,
-.posapp .v-data-table-virtual thead,
-.posapp .v-data-table-virtual thead tr,
-.posapp .v-data-table-virtual thead th {
+:is(.posapp, .pos-overlay) .v-table thead,
+:is(.posapp, .pos-overlay) .v-table thead tr,
+:is(.posapp, .pos-overlay) .v-table thead th,
+:is(.posapp, .pos-overlay) .v-data-table-virtual thead,
+:is(.posapp, .pos-overlay) .v-data-table-virtual thead tr,
+:is(.posapp, .pos-overlay) .v-data-table-virtual thead th {
 	background-color: var(--pos-table-header-bg) !important;
 	color: var(--pos-text-primary) !important;
 }
 
-.posapp .v-table tbody tr:hover,
-.posapp .v-data-table tbody tr:hover,
-.posapp .v-data-table-virtual tbody tr:hover {
+:is(.posapp, .pos-overlay) .v-table tbody tr:hover,
+:is(.posapp, .pos-overlay) .v-data-table tbody tr:hover,
+:is(.posapp, .pos-overlay) .v-data-table-virtual tbody tr:hover {
 	background-color: var(--pos-table-row-hover) !important;
 }
 
-.posapp .v-field,
-.posapp .v-field__field,
-.posapp .v-field__input,
-.posapp .v-select__selection,
-.posapp .v-text-field input,
-.posapp .v-text-field textarea {
+:is(.posapp, .pos-overlay) .v-field,
+:is(.posapp, .pos-overlay) .v-field__field,
+:is(.posapp, .pos-overlay) .v-field__input,
+:is(.posapp, .pos-overlay) .v-select__selection,
+:is(.posapp, .pos-overlay) .v-text-field input,
+:is(.posapp, .pos-overlay) .v-text-field textarea {
 	color: var(--pos-text-primary) !important;
 }
 
-.posapp .v-field__overlay {
+:is(.posapp, .pos-overlay) .v-field__overlay {
 	background-color: var(--pos-input-bg) !important;
 }
 
-.posapp .v-field--variant-outlined .v-field__outline,
-.posapp .v-field--variant-solo .v-field__outline,
-.posapp .v-field--variant-filled .v-field__outline {
+:is(.posapp, .pos-overlay)
+	.v-field--variant-outlined:not(.v-field--focused):not(.v-field--error)
+	.v-field__outline,
+:is(.posapp, .pos-overlay)
+	.v-field--variant-solo:not(.v-field--focused):not(.v-field--error)
+	.v-field__outline,
+:is(.posapp, .pos-overlay)
+	.v-field--variant-filled:not(.v-field--focused):not(.v-field--error)
+	.v-field__outline {
 	color: var(--pos-border) !important;
 }
 
-.posapp .v-label,
-.posapp .text-medium-emphasis,
-.posapp .text-caption,
-.posapp .v-list-item-subtitle {
+:is(.posapp, .pos-overlay) .v-label,
+:is(.posapp, .pos-overlay) .text-medium-emphasis,
+:is(.posapp, .pos-overlay) .text-caption,
+:is(.posapp, .pos-overlay) .v-list-item-subtitle {
 	color: var(--pos-text-secondary) !important;
 }
 
-.posapp .v-btn:focus-visible,
-.posapp [role="button"]:focus-visible,
-.posapp button:focus-visible,
-.posapp input:focus-visible,
-.posapp [tabindex]:focus-visible {
+:is(.posapp, .pos-overlay) .v-btn:focus-visible,
+:is(.posapp, .pos-overlay) [role="button"]:focus-visible,
+:is(.posapp, .pos-overlay) button:focus-visible,
+:is(.posapp, .pos-overlay) [tabindex]:focus-visible {
 	outline: 3px solid var(--pos-focus-ring);
 	outline-offset: 3px;
 	box-shadow: 0 0 0 5px var(--pos-focus-halo);
 }
 
-/* Shared Material 3-inspired control treatment for the POS surface. */
-.posapp .v-btn:not(.v-btn--icon) {
+/* Legacy white-text helpers must respect Material's paired dark-theme colors. */
+:is(.posapp, .pos-overlay) .bg-primary.text-white,
+:is(.posapp, .pos-overlay) .bg-primary :is(.text-white, .text-caption, .text-medium-emphasis) {
+	color: var(--pos-on-primary) !important;
+}
+
+:is(.posapp, .pos-overlay) .bg-secondary.text-white,
+:is(.posapp, .pos-overlay) .bg-secondary :is(.text-white, .text-caption, .text-medium-emphasis) {
+	color: var(--pos-on-secondary) !important;
+}
+
+/* Header utilities share geometry across slots and their owning components. */
+.posapp .pos-navbar-enhanced .pos-navbar-control {
+	height: var(--pos-control-height) !important;
+	min-height: var(--pos-control-height) !important;
+	min-width: var(--pos-control-height) !important;
+	margin: 0 !important;
+	padding: 0 12px !important;
+	border-radius: var(--pos-radius-sm) !important;
+	border: 1px solid var(--pos-navbar-control-border, var(--pos-border-light)) !important;
+	background: var(--pos-navbar-control-bg, var(--pos-card-bg)) !important;
+	color: var(--pos-navbar-control-color, var(--pos-text-primary)) !important;
+	box-shadow: none !important;
+	transform: none !important;
+	backdrop-filter: none;
+	letter-spacing: 0;
+}
+
+.posapp .pos-navbar-enhanced .pos-navbar-control.v-btn--icon {
+	width: var(--pos-control-height) !important;
+	max-width: var(--pos-control-height) !important;
+	padding: 0 !important;
+}
+
+.posapp .pos-navbar-enhanced .pos-navbar-control:hover {
+	background: var(--pos-navbar-control-bg, var(--pos-hover-bg)) !important;
+	border-color: var(--pos-navbar-control-border, var(--pos-outline)) !important;
+}
+
+.posapp .pos-navbar-enhanced .pos-navbar-control .pos-text-primary {
+	color: var(--pos-navbar-control-color, var(--pos-text-secondary)) !important;
+}
+
+.posapp .pos-navbar-enhanced .cashier-chip {
+	max-width: 220px;
+	flex-shrink: 1;
+}
+
+.posapp .pos-navbar-enhanced .cashier-chip .profile-chip__title {
+	color: var(--pos-navbar-control-color, var(--pos-text-primary)) !important;
+}
+
+/* Shared component geometry applies equally to routes and teleported content.
+   Explicit compact cart editors retain their own sizing. */
+:is(.posapp, .pos-overlay) {
+	font-family: var(--pos-font-sans);
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+:is(.posapp, .pos-overlay) .v-btn:not(.v-btn--icon) {
 	min-height: var(--pos-control-height);
 	border-radius: var(--pos-radius-sm);
-	font-weight: 650;
-	letter-spacing: 0.005em;
+	font-weight: 500;
+	letter-spacing: 0;
 	text-transform: none;
 }
 
-.posapp .v-btn--icon {
+:is(.posapp, .pos-overlay) .v-btn--icon {
 	min-width: var(--pos-control-height);
 	min-height: var(--pos-control-height);
 	border-radius: var(--pos-radius-sm);
 }
 
-.posapp .v-field {
+:is(.posapp, .pos-overlay) .v-field {
 	min-height: var(--pos-control-height);
 	border-radius: var(--pos-radius-sm);
+	--v-input-control-height: var(--pos-control-height);
+	box-shadow: none;
 	transition:
-		border-color 140ms ease,
-		box-shadow 140ms ease,
-		background-color 140ms ease;
+		background-color 140ms ease,
+		box-shadow 140ms ease;
 }
 
-.posapp .v-field--focused {
+:is(.posapp, .pos-overlay) .v-field--variant-solo,
+:is(.posapp, .pos-overlay) .v-field--variant-solo-filled {
+	background: var(--pos-input-bg);
+	border: 1px solid var(--pos-border);
+}
+
+:is(.posapp, .pos-overlay) .v-field:not(.v-field--disabled):hover .v-field__outline {
+	--v-field-border-opacity: 1;
+}
+
+:is(.posapp, .pos-overlay) .v-field--focused {
 	box-shadow: 0 0 0 3px var(--pos-focus-halo);
 }
 
-.posapp .v-card:not(.counter-grid-summary-card),
-.posapp .v-dialog > .v-overlay__content > .v-card {
+:is(.posapp, .pos-overlay) .v-field--error {
+	--pos-focus-halo: rgba(var(--v-theme-error), 0.18);
+}
+
+:is(.posapp, .pos-overlay) .v-field--error .v-field__outline {
+	color: rgb(var(--v-theme-error)) !important;
+	--v-field-border-opacity: 1;
+}
+
+:is(.posapp, .pos-overlay) .v-field .v-label {
+	opacity: 1;
+}
+
+:is(.posapp, .pos-overlay) .v-field--focused .v-label {
+	color: var(--pos-primary) !important;
+}
+
+:is(.posapp, .pos-overlay) .v-field--error .v-label {
+	color: var(--pos-error) !important;
+}
+
+:is(.posapp, .pos-overlay) .v-input__details {
+	padding-inline: var(--pos-space-3);
+	font-size: 12px;
+	line-height: 1.4;
+}
+
+:is(.posapp, .pos-overlay) .v-field__prepend-inner,
+:is(.posapp, .pos-overlay) .v-field__append-inner {
+	color: var(--pos-text-secondary);
+}
+
+:is(.posapp, .pos-overlay) .v-text-field__prefix,
+:is(.posapp, .pos-overlay) .v-text-field__suffix {
+	color: var(--pos-text-secondary);
+	opacity: 1;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+:is(.posapp, .pos-overlay) .v-text-field:has(.v-text-field__prefix) input,
+:is(.posapp, .pos-overlay) input[type="number"],
+:is(.posapp, .pos-overlay) .amount-value,
+:is(.posapp, .pos-overlay) .text-end {
+	font-variant-numeric: tabular-nums lining-nums;
+}
+
+:is(.posapp, .pos-overlay) .v-text-field:has(.v-text-field__prefix) input,
+:is(.posapp, .pos-overlay) input[type="number"] {
+	text-align: end;
+}
+
+:is(.posapp, .pos-overlay) .v-card:not(.counter-grid-summary-card) {
 	border-color: var(--pos-border-light);
 }
 
-.posapp ::selection {
+.pos-overlay > .v-card {
+	border-radius: var(--pos-radius-lg);
+	box-shadow: var(--pos-elevation-3);
+	max-height: calc(100dvh - 48px);
+}
+
+.pos-overlay .v-card-title {
+	font-family: var(--pos-font-sans);
+	font-size: 20px;
+	font-weight: 500;
+	line-height: 1.4;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.pos-overlay .v-card-actions {
+	flex-wrap: wrap;
+	gap: var(--pos-space-2);
+	padding: var(--pos-space-4) var(--pos-space-5);
+}
+
+.pos-overlay > .v-list {
+	border: 1px solid var(--pos-border-light);
+	border-radius: var(--pos-radius-md);
+	box-shadow: var(--pos-elevation-2);
+}
+
+:is(.posapp, .pos-overlay) .v-table {
+	--v-table-header-height: 44px;
+	--v-table-row-height: 48px;
+	font-size: 14px;
+}
+
+:is(.posapp, .pos-overlay) .v-table th {
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 1.4;
+}
+
+:is(.posapp, .pos-overlay) .v-table td {
+	border-color: var(--pos-divider);
+	font-variant-numeric: tabular-nums;
+}
+
+:is(.posapp, .pos-overlay) .v-list-item-title {
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+:is(.posapp, .pos-overlay) .v-list-item-subtitle {
+	font-size: 12px;
+	line-height: 1.4;
+}
+
+:is(.posapp, .pos-overlay) ::selection {
 	background: var(--pos-primary-container);
 	color: var(--pos-text-primary);
 }
 
-.posapp * {
+:is(.posapp, .pos-overlay) * {
 	scrollbar-color: var(--pos-outline) transparent;
 	scrollbar-width: thin;
 }
@@ -500,9 +679,9 @@ body[data-page-route="posapp"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.posapp *,
-	.posapp *::before,
-	.posapp *::after {
+	:is(.posapp, .pos-overlay) *,
+	:is(.posapp, .pos-overlay) *::before,
+	:is(.posapp, .pos-overlay) *::after {
 		scroll-behavior: auto !important;
 		animation-duration: 0.01ms !important;
 		animation-iteration-count: 1 !important;
@@ -518,28 +697,6 @@ body[data-page-route="posapp"] .v-overlay__content .v-card {
 	border: 1px solid var(--pos-border);
 }
 
-body[data-page-route="posapp"] .v-overlay__content,
-body[data-page-route="posapp"] .v-overlay__content .v-list,
-body[data-page-route="posapp"] .v-overlay__content .v-list-item,
-body[data-page-route="posapp"] .v-overlay__content .v-list-item-title,
-body[data-page-route="posapp"] .v-overlay__content .v-list-item-subtitle,
-body[data-page-route="posapp"] .v-overlay__content .v-btn__content,
-body[data-page-route="posapp"] .v-overlay__content .v-chip__content,
-body[data-page-route="posapp"] .v-overlay__content .v-card-title,
-body[data-page-route="posapp"] .v-overlay__content .v-card-text,
-body[data-page-route="posapp"] .v-overlay__content .v-card-actions,
-body[data-page-route="posapp"] .v-overlay__content .v-label,
-body[data-page-route="posapp"] .v-overlay__content .text-medium-emphasis,
-body[data-page-route="posapp"] .v-overlay__content .text-caption {
-	color: var(--pos-text-primary) !important;
-}
-
-body[data-page-route="posapp"] .v-overlay__content .v-list-item-subtitle,
-body[data-page-route="posapp"] .v-overlay__content .text-medium-emphasis,
-body[data-page-route="posapp"] .v-overlay__content .text-caption {
-	color: var(--pos-text-secondary) !important;
-}
-
 body[data-page-route="posapp"] .v-tooltip > .v-overlay__content,
 body[data-page-route="posapp"] .v-overlay-container .v-tooltip > .v-overlay__content,
 body[data-page-route="posapp"] .v-tooltip .v-overlay__content,
@@ -551,9 +708,8 @@ body[data-page-route="posapp"] .v-overlay__content.posa-theme-tooltip {
 	-webkit-text-fill-color: var(--pos-text-primary) !important;
 	border: 1px solid var(--pos-tooltip-border) !important;
 	border-radius: var(--pos-radius-sm) !important;
-	box-shadow: 0 14px 30px var(--pos-tooltip-shadow) !important;
+	box-shadow: var(--pos-elevation-2) !important;
 	padding: 10px 12px !important;
-	backdrop-filter: blur(12px);
 	opacity: 1 !important;
 }
 
@@ -595,33 +751,33 @@ body[data-page-route="posapp"] .v-overlay__content.posa-theme-tooltip .text-capt
 }
 
 body[data-page-route="posapp"] .v-overlay__scrim {
-	background: color-mix(in srgb, var(--pos-bg-primary) 72%, transparent) !important;
+	background: #000 !important;
 }
 
 /* Optimized fast theme transitions - scoped to POSApp only */
-.posapp .pos-themed-card *,
-.posapp .pos-themed-card *::before,
-.posapp .pos-themed-card *::after,
-.posapp .pos-themed-input *,
-.posapp .pos-themed-button *,
-.posapp .pos-text-primary,
-.posapp .pos-text-secondary {
+:is(.posapp, .pos-overlay) .pos-themed-card *,
+:is(.posapp, .pos-overlay) .pos-themed-card *::before,
+:is(.posapp, .pos-overlay) .pos-themed-card *::after,
+:is(.posapp, .pos-overlay) .pos-themed-input *,
+:is(.posapp, .pos-overlay) .pos-themed-button *,
+:is(.posapp, .pos-overlay) .pos-text-primary,
+:is(.posapp, .pos-overlay) .pos-text-secondary {
 	transition-property: background-color, color, border-color;
 	transition-duration: 0.05s;
 	transition-timing-function: ease-out;
 }
 
 /* Ultra-fast immediate update for critical elements - Scoped to POSApp */
-.posapp .pos-themed-card,
-.posapp .pos-themed-button,
-.posapp .pos-themed-input,
-.posapp .pos-text-primary,
-.posapp .pos-text-secondary,
-.posapp nav.pos-themed-card,
-.posapp .v-app-bar,
-.posapp .v-btn,
-.posapp .v-icon,
-.posapp .v-chip {
+:is(.posapp, .pos-overlay) .pos-themed-card,
+:is(.posapp, .pos-overlay) .pos-themed-button,
+:is(.posapp, .pos-overlay) .pos-themed-input,
+:is(.posapp, .pos-overlay) .pos-text-primary,
+:is(.posapp, .pos-overlay) .pos-text-secondary,
+:is(.posapp, .pos-overlay) nav.pos-themed-card,
+:is(.posapp, .pos-overlay) .v-app-bar,
+:is(.posapp, .pos-overlay) .v-btn,
+:is(.posapp, .pos-overlay) .v-icon,
+:is(.posapp, .pos-overlay) .v-chip {
 	transition:
 		background-color 0.02s linear,
 		color 0.02s linear,
@@ -629,20 +785,20 @@ body[data-page-route="posapp"] .v-overlay__scrim {
 }
 
 /* Prevent animation on theme change for specific elements that shouldn't animate - Scoped to POSApp */
-.posapp .pos-no-theme-transition,
-.posapp .pos-no-theme-transition * {
+:is(.posapp, .pos-overlay) .pos-no-theme-transition,
+:is(.posapp, .pos-overlay) .pos-no-theme-transition * {
 	transition: none !important;
 }
 
 /* Immediate theme update class for critical UI elements - Scoped to POSApp */
-.posapp .pos-theme-immediate {
+:is(.posapp, .pos-overlay) .pos-theme-immediate {
 	transition:
 		background-color 0.01s linear,
 		color 0.01s linear,
 		border-color 0.01s linear !important;
 }
 
-.posapp .pos-theme-immediate * {
+:is(.posapp, .pos-overlay) .pos-theme-immediate * {
 	transition:
 		background-color 0.01s linear,
 		color 0.01s linear,
@@ -650,7 +806,7 @@ body[data-page-route="posapp"] .v-overlay__scrim {
 }
 /* Fix for view toggle buttons text color in dark mode */
 [data-theme="dark"] .view-toggle-btn .v-btn--selected .v-btn__content {
-	color: #ffffff !important;
+	color: var(--pos-on-primary) !important;
 }
 
 [data-theme="dark"] .view-toggle-btn .v-btn--selected {

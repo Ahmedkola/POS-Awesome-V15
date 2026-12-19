@@ -1,9 +1,9 @@
 <template>
 	<v-app-bar
 		flat
-		:height="isMobile ? 64 : 56"
+		height="64"
 		:class="[
-			'pos-navbar-enhanced elevation-2 pos-themed-card pos-theme-immediate',
+			'pos-navbar-enhanced pos-theme-immediate',
 			{ 'pos-navbar-enhanced--counter-grid': isCounterGrid },
 			rtlClasses,
 			isRtl ? 'rtl-app-bar' : 'ltr-app-bar',
@@ -17,25 +17,31 @@
 				ref="navIcon"
 				@click="$emit('nav-click')"
 				:aria-label="__('Toggle navigation drawer')"
-				:size="isMobile ? 'default' : 'large'"
-				:class="['pos-text-primary nav-icon', isRtl ? 'rtl-nav-icon' : 'ltr-nav-icon']"
+				:size="44"
+				:class="[
+					'pos-text-primary nav-icon pos-navbar-control',
+					isRtl ? 'rtl-nav-icon' : 'ltr-nav-icon',
+				]"
 			/>
 
 			<v-img
-				:src="branding.logo || posLogo"
+				v-if="branding.logo"
+				:src="branding.logo"
 				:alt="branding.name"
 				:max-width="isMobile ? 24 : 32"
 				:class="['pos-navbar-logo', isRtl ? 'rtl-logo' : 'ltr-logo']"
 				loading="lazy"
 			/>
 
+			<span v-if="!branding.logo" class="pos-navbar-mark" aria-hidden="true">
+				<v-icon icon="mdi-point-of-sale" size="22" />
+			</span>
+
 			<v-toolbar-title
 				@click="$emit('go-desk')"
 				@keydown.enter="$emit('go-desk')"
-				:class="[
-					'text-h6 font-weight-bold text-primary pos-navbar-title',
-					isRtl ? 'rtl-title' : 'ltr-title',
-				]"
+				@keydown.space.prevent="$emit('go-desk')"
+				:class="['text-h6 pos-navbar-title', isRtl ? 'rtl-title' : 'ltr-title']"
 				style="cursor: pointer; text-decoration: none"
 				tabindex="0"
 				:aria-label="__('Go to Frappe Desk')"
@@ -70,7 +76,7 @@
 						icon
 						size="small"
 						:class="[
-							'offline-invoices-btn mobile-btn pos-themed-button',
+							'offline-invoices-btn mobile-btn pos-navbar-control pos-themed-button',
 							isRtl ? 'rtl-offline-btn' : 'ltr-offline-btn',
 							{ 'has-pending': pendingInvoices > 0 },
 						]"
@@ -129,7 +135,7 @@
 						v-if="cashierChipLabel"
 						variant="outlined"
 						:class="[
-							'profile-chip cashier-chip pos-themed-card',
+							'profile-chip cashier-chip pos-navbar-control',
 							isRtl ? 'rtl-profile-chip' : 'ltr-profile-chip',
 						]"
 						data-test="cashier-chip"
@@ -170,7 +176,7 @@
 					<v-btn
 						icon
 						:class="[
-							'offline-invoices-btn pos-themed-button',
+							'offline-invoices-btn pos-navbar-control pos-themed-button',
 							isRtl ? 'rtl-offline-btn' : 'ltr-offline-btn',
 							{ 'has-pending': pendingInvoices > 0 },
 						]"
@@ -233,7 +239,6 @@
 import { useRtl } from "../../composables/core/useRtl";
 import { resolvePosBranding } from "../../config/branding";
 import { isCounterGridTemplate } from "../../utils/posUiTemplate";
-import posLogo from "../pos/pos.png";
 import NavbarInfoGadgets from "./NavbarInfoGadgets.vue";
 
 export default {
@@ -247,7 +252,6 @@ export default {
 			isRtl,
 			rtlStyles,
 			rtlClasses,
-			posLogo,
 		};
 	},
 	data() {
@@ -415,16 +419,19 @@ export default {
 	background-color: var(--pos-bg-primary) !important;
 	border-bottom: 1px solid var(--pos-border) !important;
 	box-shadow: var(--pos-elevation-1) !important;
-	backdrop-filter: blur(14px);
+	border-radius: 0;
 	transition:
 		border-color 160ms ease,
 		box-shadow 160ms ease;
-	padding-bottom: 2px !important;
+	padding-block: 0 !important;
 	overflow: visible !important;
 	color: var(--pos-text-primary) !important;
 }
 
 .pos-navbar-enhanced--counter-grid {
+	--pos-navbar-control-bg: #102f4a;
+	--pos-navbar-control-border: #315773;
+	--pos-navbar-control-color: #eaf6ff;
 	background: #09253d !important;
 	background-image: none !important;
 	border-bottom: 2px solid #38bdf8 !important;
@@ -604,22 +611,31 @@ export default {
 
 /* Logo Styling */
 .pos-navbar-logo {
-	transition: transform 160ms ease;
+	flex: 0 0 32px;
+	width: 32px;
+	height: 32px;
+	margin: 0;
+}
+
+.pos-navbar-mark {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 36px;
+	width: 36px;
+	height: 36px;
+	border-radius: var(--pos-radius-sm);
+	background: var(--pos-primary-container);
+	color: var(--pos-primary);
 }
 
 .rtl-logo {
-	margin-left: 12px;
-	margin-right: 0;
+	margin-inline: 0;
 }
 
 .ltr-logo {
-	margin-right: 12px;
-	margin-left: 0;
+	margin-inline: 0;
 	order: 0;
-}
-
-.pos-navbar-logo:hover {
-	transform: scale(1.02);
 }
 
 @media (max-width: 960px) {
@@ -650,9 +666,6 @@ export default {
 	.pos-navbar-title {
 		font-size: 1rem !important;
 	}
-	.nav-icon {
-		margin-inline-end: 0;
-	}
 }
 
 /* Brand Title Styling */
@@ -668,8 +681,9 @@ export default {
 	min-width: 0;
 	max-width: 100%;
 	flex: 1 1 auto;
-	/* Use same blue as Menu button - matching gradient blue */
-	color: var(--pos-primary) !important;
+	color: var(--pos-text-primary) !important;
+	font-size: 18px !important;
+	margin-inline: 0;
 }
 
 .pos-navbar-title:hover {
@@ -694,7 +708,7 @@ export default {
 /* Title Text Styling */
 .pos-navbar-title-light {
 	font-weight: 500 !important;
-	letter-spacing: 0.5px;
+	letter-spacing: 0;
 	margin-right: 2px;
 	display: inline-block;
 	white-space: nowrap;
@@ -723,24 +737,6 @@ export default {
 }
 
 /* Navigation Icon - Elite Style */
-.nav-icon {
-	border-radius: var(--pos-radius-sm);
-	padding: 8px;
-	transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-	min-width: 40px;
-	min-height: 40px;
-	color: var(--pos-primary) !important;
-	background: var(--pos-primary-container) !important;
-	border: 1px solid var(--pos-border-light);
-}
-
-.nav-icon:hover {
-	background: color-mix(in srgb, var(--pos-primary-container) 82%, var(--pos-primary)) !important;
-	color: var(--pos-primary-variant) !important;
-	border-color: var(--pos-primary);
-	transform: translateY(-1px);
-	box-shadow: var(--pos-elevation-1);
-}
 
 .rtl-nav-icon {
 	order: 3;
@@ -798,13 +794,17 @@ export default {
 .profile-chip__content {
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
+	gap: 3px;
 	min-width: 0;
 }
 
 .profile-chip__title {
-	font-weight: 600;
-	line-height: 1.1;
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.2;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .profile-chip__meta {
@@ -883,16 +883,6 @@ export default {
 }
 
 /* Offline Invoices Button Enhancement - Elite Style */
-.offline-invoices-btn {
-	position: relative;
-	transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-	padding: 4px;
-	min-width: 40px;
-	min-height: 40px;
-	background: var(--pos-primary-container) !important;
-	border: 1px solid var(--pos-border-light);
-	border-radius: var(--pos-radius-sm);
-}
 
 .offline-invoices-btn .pos-text-primary {
 	color: var(--pos-primary) !important;
@@ -931,17 +921,6 @@ export default {
 .ltr-offline-btn {
 	order: 3;
 	/* Last in actions section for LTR */
-}
-
-.offline-invoices-btn:hover {
-	transform: translateY(-1px);
-	background: rgba(25, 118, 210, 0.12) !important;
-	border-color: rgba(25, 118, 210, 0.2);
-	box-shadow: 0 4px 12px rgba(25, 118, 210, 0.15);
-}
-
-.offline-invoices-btn:hover .pos-text-primary {
-	color: #1565c0 !important;
 }
 
 .offline-invoices-btn.has-pending {
@@ -1102,7 +1081,7 @@ export default {
 
 /* Desktop Navbar Styles */
 .desktop-navbar {
-	padding: 0 16px 4px !important;
+	padding: 0 16px !important;
 }
 
 /* Enhanced mobile responsiveness */

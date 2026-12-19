@@ -15,6 +15,7 @@
 		"format": "prettier --write \"**/*.{js,vue,css,scss,html}\"",
 		"test": "vitest",
 		"test:unit": "vitest run",
+		"test:design": "playwright test --config=playwright.design.config.ts",
 		"test:smoke": "playwright test --config=playwright.config.ts",
 		"test:smoke:headed": "playwright test --config=playwright.config.ts --headed",
 		"test:perf": "vitest run tests/performance",

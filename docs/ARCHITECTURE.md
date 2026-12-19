@@ -93,3 +93,11 @@ Normalized repositories currently cover:
 
 The IndexedDB schema and persistence worker must always declare the same latest
 Dexie version.
+
+## Frontend Design System
+
+The shared interface sources, monetary display contract and verification coverage
+are documented in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Reuse the existing theme
+tokens and Vuetify component defaults across routes and teleported overlays. Theme
+selection must not write an independent inline palette. Display formatting must
+remain separate from pricing, payload, offline sync and printing calculations.

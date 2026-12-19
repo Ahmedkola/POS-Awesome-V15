@@ -1,7 +1,6 @@
 import { ref, computed, reactive } from "vue";
+import { currencySymbol, displayPrecision } from "../../../format";
 import { getItemsTableHeaders } from "../../../utils/itemsTableHeaders.js";
-
-declare const get_currency_symbol: (_currency: string) => string;
 
 type DisplayContext = {
 	pos_profile: unknown;
@@ -46,10 +45,6 @@ export function useItemDisplay() {
 		return fallbackCtx[key] as DisplayContext[K];
 	};
 
-	const currencySymbol = (currency: string) => {
-		return get_currency_symbol(currency);
-	};
-
 	const format_currency = (
 		value: unknown,
 		currency: string,
@@ -65,13 +60,9 @@ export function useItemDisplay() {
 		return String(result ?? "");
 	};
 
-	const ratePrecision = (value: string | number) => {
-		const numericValue =
-			typeof value === "string" ? parseFloat(value) : value;
-		return Number.isInteger(numericValue)
-			? 0
-			: getCtx("currency_precision");
-	};
+	// Whole and fractional prices share the POS Profile's display precision.
+	const ratePrecision = (_value: string | number) =>
+		displayPrecision(getCtx("currency_precision"));
 
 	const format_number = (value: unknown, precision?: number): string => {
 		const prec =

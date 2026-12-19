@@ -5,7 +5,7 @@
 				<span class="text-h6">{{ __("Payment") }}</span>
 				<v-spacer></v-spacer>
 				<span class="text-subtitle-1 font-weight-bold">
-					{{ formatCurrency(totalAmount, currency) }}
+					{{ formatMoney(totalAmount, currency, display_precision) }}
 				</span>
 			</v-card-title>
 
@@ -19,7 +19,7 @@
 							:label="frappe._('Paid Amount')"
 							class="sleek-field pos-themed-input"
 							hide-details
-							:model-value="formatCurrency(paidAmount, currency)"
+							:model-value="formatCurrency(paidAmount)"
 							readonly
 							:prefix="currencySymbol(currency)"
 							density="compact"
@@ -32,7 +32,7 @@
 							:label="remainingAmount > 0 ? __('To Be Paid') : __('Change')"
 							class="sleek-field pos-themed-input"
 							hide-details
-							:model-value="formatCurrency(Math.abs(remainingAmount), currency)"
+							:model-value="formatCurrency(Math.abs(remainingAmount))"
 							:prefix="currencySymbol(currency)"
 							density="compact"
 							readonly
@@ -59,7 +59,7 @@
 								:label="frappe._(payment.mode_of_payment)"
 								class="sleek-field pos-themed-input"
 								hide-details
-								:model-value="formatCurrency(payment.amount, currency)"
+								:model-value="formatCurrency(payment.amount)"
 								@change="handlePaymentAmountChange(payment, $event)"
 								:prefix="currencySymbol(currency)"
 								@focus="set_rest_amount(payment)"
@@ -70,7 +70,6 @@
 							<v-btn
 								block
 								color="primary"
-								theme="dark"
 								class="payment-method-btn"
 								@click="set_full_amount(payment)"
 								size="small"
@@ -95,7 +94,7 @@
 									variant="tonal"
 									@click="setPaymentToDenomination(payment, d)"
 								>
-									{{ formatCurrency(d, currency) }}
+									{{ formatCurrency(d) }}
 								</v-btn>
 							</div>
 						</v-col>
@@ -113,7 +112,7 @@
 							color="primary"
 							:label="frappe._('Net Total')"
 							class="sleek-field pos-themed-input"
-							:model-value="formatCurrency(totalAmount, currency)"
+							:model-value="formatCurrency(totalAmount)"
 							readonly
 							:prefix="currencySymbol(currency)"
 							hide-details
@@ -127,7 +126,7 @@
 							:label="frappe._('Total Amount')"
 							class="sleek-field pos-themed-input"
 							hide-details
-							:model-value="formatCurrency(totalAmount, currency)"
+							:model-value="formatCurrency(totalAmount)"
 							readonly
 							:prefix="currencySymbol(currency)"
 						></v-text-field>
@@ -169,7 +168,6 @@
 							block
 							size="large"
 							color="primary"
-							theme="dark"
 							class="submit-btn"
 							@click="submit(false)"
 							:loading="loading"
@@ -183,7 +181,6 @@
 							block
 							size="large"
 							color="success"
-							theme="dark"
 							@click="submit(true)"
 							:loading="loading"
 							:disabled="loading || !isPaymentValid"
@@ -192,14 +189,7 @@
 						</v-btn>
 					</v-col>
 					<v-col cols="12" class="mt-2">
-						<v-btn
-							block
-							size="large"
-							color="error"
-							theme="dark"
-							variant="outlined"
-							@click="close"
-						>
+						<v-btn block size="large" color="error" variant="outlined" @click="close">
 							{{ __("Cancel Payment") }}
 						</v-btn>
 					</v-col>
@@ -211,7 +201,7 @@
 
 <script setup>
 import { computed, ref, watch } from "vue";
-import { formatUtils } from "../../../format";
+import { formatMoney, displayPrecision, currencySymbol } from "../../../format";
 import { getSmartTenderSuggestions } from "../../../../utils/smartTender";
 
 defineOptions({
@@ -242,6 +232,9 @@ const props = defineProps({
 
 const emit = defineEmits(["update:modelValue", "submit"]);
 const currency_precision = ref(2);
+const display_precision = computed(() =>
+	displayPrecision(props.posProfile?.posa_decimal_precision, currency_precision.value),
+);
 
 const paymentLines = ref([]);
 const printFormats = ref([]);
@@ -301,25 +294,7 @@ const flt = (value, precision, number_format, rounding_method) => {
 };
 
 function formatCurrency(value, precision) {
-	if (value === null || value === undefined) {
-		value = 0;
-	}
-	let number = Number(formatUtils.fromArabicNumerals(String(value)).replace(/,/g, ""));
-	if (isNaN(number)) number = 0;
-	let prec = precision != null ? Number(precision) : Number(currency_precision.value) || 2;
-	if (!Number.isInteger(prec) || prec < 0 || prec > 20) {
-		prec = Math.min(Math.max(parseInt(prec) || 2, 0), 20);
-	}
-
-	const locale = formatUtils.getNumberLocale();
-	let formatted = number.toLocaleString(locale, {
-		minimumFractionDigits: prec,
-		maximumFractionDigits: prec,
-		useGrouping: true,
-	});
-
-	formatted = formatUtils.toArabicNumerals(formatted);
-	return formatted;
+	return formatMoney(value, precision, undefined, display_precision.value);
 }
 
 function initializePayments() {
@@ -421,10 +396,6 @@ function getVisibleDenominations(payment) {
 	if (amountToPay <= 0) return [];
 
 	return getSmartTenderSuggestions(amountToPay, props.currency);
-}
-
-function currencySymbol(curr) {
-	return curr || "";
 }
 
 function close() {

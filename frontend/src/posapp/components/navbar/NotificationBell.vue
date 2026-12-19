@@ -7,7 +7,7 @@
 					icon
 					variant="elevated"
 					size="small"
-					class="pos-themed-button notification-bell-trigger"
+					class="pos-themed-button notification-bell-trigger pos-navbar-control"
 					:aria-label="__('View notifications') + (unreadCount ? ` (${unreadCount})` : '')"
 				>
 					<v-badge
@@ -141,10 +141,6 @@ function formatTimestamp(ts: string | number | Date) {
 .notification-bell-btn {
 	display: flex;
 	align-items: center;
-}
-
-.notification-bell-trigger {
-	box-shadow: 0 4px 12px var(--pos-shadow, rgba(0, 0, 0, 0.18)) !important;
 }
 
 .notification-card {

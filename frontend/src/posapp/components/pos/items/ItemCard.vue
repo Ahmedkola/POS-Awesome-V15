@@ -199,7 +199,6 @@ const onDragEnd = (event) => {
 	border: 1px solid var(--pos-border);
 	overflow: hidden;
 	transition:
-		transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
 		box-shadow 0.2s ease,
 		border-color 0.2s ease,
 		background-color 0.2s ease;
@@ -209,24 +208,17 @@ const onDragEnd = (event) => {
 	height: 100%;
 	width: 100%;
 	box-shadow: var(--pos-elevation-1);
-	will-change: transform;
-	backface-visibility: hidden;
-	transform: translate3d(0, 0, 0);
 	position: relative;
 }
 
 .card-item-card:hover {
-	transform: translate3d(0, -2px, 0);
-	box-shadow: var(--pos-elevation-2);
+	box-shadow: none;
 	border-color: var(--pos-primary);
 }
 
 .card-item-card.item-highlighted {
 	border-color: var(--pos-primary);
-	box-shadow:
-		0 0 0 3px var(--pos-focus-halo),
-		var(--pos-elevation-2);
-	transform: translate3d(0, -1px, 0);
+	box-shadow: 0 0 0 3px var(--pos-focus-halo);
 	background: var(--pos-primary-container);
 }
 
@@ -235,13 +227,7 @@ const onDragEnd = (event) => {
 	height: 132px;
 	flex-shrink: 0;
 	overflow: hidden;
-	background:
-		linear-gradient(
-			145deg,
-			color-mix(in srgb, var(--pos-primary-container) 42%, transparent),
-			transparent 64%
-		),
-		var(--pos-surface-muted);
+	background: var(--pos-surface-muted);
 }
 
 .card-item-image {
@@ -278,7 +264,7 @@ const onDragEnd = (event) => {
 
 .card-item-name {
 	font-size: 0.98rem;
-	font-weight: 650;
+	font-weight: 500;
 	margin: 0;
 	line-height: 1.35;
 	color: var(--pos-text-primary);
@@ -320,7 +306,7 @@ const onDragEnd = (event) => {
 	align-items: baseline;
 	flex-wrap: wrap;
 	gap: var(--pos-space-1);
-	font-weight: 750;
+	font-weight: 700;
 	color: var(--pos-primary);
 	font-size: 1.08rem;
 	font-variant-numeric: tabular-nums;

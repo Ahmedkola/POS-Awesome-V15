@@ -32,7 +32,7 @@ describe("Cart and payment visual hierarchy", () => {
 		expect(cartStyles).toContain(".posa-cart-table--counter-grid");
 	});
 
-	it("uses an accessible category palette for classic cashier actions", () => {
+	it("keeps utility actions quiet and reserves emphasis for checkout", () => {
 		const actions = source(
 			"components",
 			"pos",
@@ -45,7 +45,6 @@ describe("Cart and payment visual hierarchy", () => {
 			"summary-btn--save",
 			"summary-btn--drafts",
 			"summary-btn--order",
-			"summary-btn--management",
 			"summary-btn--return",
 		]) {
 			expect(actions).toContain(actionClass);
@@ -53,7 +52,10 @@ describe("Cart and payment visual hierarchy", () => {
 		expect(actions).toContain(
 			"background: var(--summary-action-bg) !important",
 		);
-		expect(actions).toContain("color: #ffffff !important");
+		expect(actions).toContain(
+			"--summary-action-bg: var(--pos-surface-raised)",
+		);
+		expect(actions).toContain("color: var(--pos-text-primary) !important");
 		expect(actions.split("<script setup>")[0]).not.toContain(
 			'theme="dark"',
 		);

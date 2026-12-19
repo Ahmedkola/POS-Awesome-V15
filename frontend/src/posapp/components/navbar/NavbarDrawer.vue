@@ -57,7 +57,9 @@
 					@click="handleFooterActionClick"
 				>
 					<span class="drawer-footer-action__icon">
-						<v-icon class="drawer-icon">{{ footerAction.icon }}</v-icon>
+						<v-icon class="drawer-icon" size="22" aria-hidden="true">{{
+							footerAction.icon
+						}}</v-icon>
 					</span>
 					<span v-if="!mini" class="drawer-footer-action__copy">
 						<span class="drawer-footer-action__title">{{ footerAction.text }}</span>
@@ -234,13 +236,13 @@ function closeDrawer() {
 .drawer-footer-action {
 	width: 100%;
 	border: 1px solid var(--pos-border);
-	border-radius: 16px;
+	border-radius: var(--pos-radius-md);
 	background: var(--pos-card-bg);
 	display: flex;
 	align-items: center;
 	gap: 12px;
 	padding: 12px 14px;
-	text-align: left;
+	text-align: start;
 	transition:
 		transform 0.18s ease,
 		border-color 0.18s ease,
@@ -248,19 +250,22 @@ function closeDrawer() {
 }
 
 .drawer-footer-action:hover {
-	transform: translateY(-1px);
+	transform: none;
 	border-color: var(--pos-primary);
-	box-shadow: 0 6px 16px var(--pos-shadow);
+	box-shadow: none;
+	background: var(--pos-hover-bg);
 }
 
 .drawer-footer-action__icon {
 	width: 36px;
 	height: 36px;
-	border-radius: 12px;
+	border-radius: var(--pos-radius-sm);
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	background: linear-gradient(135deg, #1976d2 0%, #42a5f5 100%);
+	background: var(--pos-primary-container);
+	color: var(--pos-primary);
+	border: 1px solid var(--pos-border-light);
 	flex-shrink: 0;
 }
 

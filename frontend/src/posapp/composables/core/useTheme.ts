@@ -122,87 +122,10 @@ export function useTheme() {
 		setTheme(newTheme);
 	};
 
-	// Update CSS custom properties for immediate theme changes
+	// theme.css owns the palette. Inline colors previously replaced only part of
+	// that palette, leaving Vuetify, custom controls and teleported dialogs mismatched.
 	const updateCSSProperties = (themeName: ResolvedTheme) => {
-		const root = document.documentElement;
-
-		if (themeName === "dark") {
-			// Dark theme CSS custom properties
-			root.style.setProperty("--pos-bg-primary", "#121212");
-			root.style.setProperty("--pos-bg-secondary", "#1E1E1E");
-			root.style.setProperty("--pos-bg-tertiary", "#2d2d2d");
-			root.style.setProperty("--pos-surface", "#1E1E1E");
-			root.style.setProperty("--pos-surface-variant", "#373737");
-
-			root.style.setProperty("--pos-text-primary", "#ffffff");
-			root.style.setProperty("--pos-text-secondary", "#e0e0e0");
-			root.style.setProperty("--pos-text-disabled", "#9e9e9e");
-			root.style.setProperty("--pos-text-muted", "#b0b8c4");
-
-			root.style.setProperty("--pos-primary", "#00D4FF");
-			root.style.setProperty("--pos-primary-variant", "#00A0CC");
-			root.style.setProperty("--pos-secondary", "#00E5B8");
-
-			root.style.setProperty("--pos-border", "rgba(255, 255, 255, 0.12)");
-			root.style.setProperty("--pos-divider", "#373737");
-			root.style.setProperty("--pos-shadow", "rgba(0, 0, 0, 0.4)");
-
-			root.style.setProperty("--pos-card-bg", "#1E1E1E");
-			root.style.setProperty("--pos-input-bg", "#2d2d2d");
-			root.style.setProperty("--pos-tooltip-bg", "#202833");
-			root.style.setProperty(
-				"--pos-tooltip-border",
-				"rgba(148, 163, 184, 0.2)",
-			);
-			root.style.setProperty("--pos-tooltip-shadow", "rgba(0, 0, 0, 0.4)");
-			root.style.setProperty(
-				"--pos-hover-bg",
-				"rgba(255, 255, 255, 0.12)",
-			);
-			root.style.setProperty("color-scheme", "dark");
-		} else {
-			// Light theme CSS custom properties
-			root.style.setProperty("--pos-bg-primary", "#ffffff");
-			root.style.setProperty("--pos-bg-secondary", "#f8f9fa");
-			root.style.setProperty("--pos-bg-tertiary", "#e3f2fd");
-			root.style.setProperty("--pos-surface", "#ffffff");
-			root.style.setProperty("--pos-surface-variant", "#f5f5f5");
-
-			root.style.setProperty("--pos-text-primary", "#212121");
-			root.style.setProperty("--pos-text-secondary", "#666666");
-			root.style.setProperty("--pos-text-disabled", "#9e9e9e");
-			root.style.setProperty("--pos-text-muted", "#667085");
-
-			root.style.setProperty("--pos-primary", "#0097A7");
-			root.style.setProperty("--pos-primary-variant", "#00838F");
-			root.style.setProperty("--pos-secondary", "#00BCD4");
-
-			root.style.setProperty("--pos-border", "rgba(0, 0, 0, 0.12)");
-			root.style.setProperty("--pos-divider", "rgba(0, 0, 0, 0.06)");
-			root.style.setProperty("--pos-shadow", "rgba(0, 0, 0, 0.1)");
-
-			root.style.setProperty("--pos-card-bg", "#ffffff");
-			root.style.setProperty("--pos-input-bg", "#f5f5f5");
-			root.style.setProperty("--pos-tooltip-bg", "#ffffff");
-			root.style.setProperty(
-				"--pos-tooltip-border",
-				"rgba(15, 23, 42, 0.12)",
-			);
-			root.style.setProperty(
-				"--pos-tooltip-shadow",
-				"rgba(15, 23, 42, 0.14)",
-			);
-			root.style.setProperty(
-				"--pos-hover-bg",
-				"rgba(25, 118, 210, 0.04)",
-			);
-			root.style.setProperty("color-scheme", "light");
-		}
-
-		// Minimal DOM recalculation
-		requestAnimationFrame(() => {
-			root.offsetHeight;
-		});
+		document.documentElement.style.setProperty("color-scheme", themeName);
 	};
 
 	// Minimal style refresh - remove heavy DOM manipulation
