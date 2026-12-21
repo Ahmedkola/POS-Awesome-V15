@@ -29,10 +29,7 @@ const shortcuts = computed(() => [
 
 <style scoped>
 .pos-shortcut-strip {
-	position: fixed;
-	inset-inline: 0;
-	bottom: 0;
-	z-index: 21;
+	flex: none;
 	display: flex;
 	align-items: center;
 	gap: 16px;

@@ -34,9 +34,10 @@ describe("saved cart selection", () => {
 			},
 			global: {
 				components: {
-					VAlert: defineComponent({
-						setup(_, { slots }) {
-							return () => h("section", slots.default?.());
+					VSnackbar: defineComponent({
+						props: { modelValue: Boolean },
+						setup(props, { slots }) {
+							return () => (props.modelValue ? h("section", slots.default?.()) : null);
 						},
 					}),
 					VBtn: defineComponent({

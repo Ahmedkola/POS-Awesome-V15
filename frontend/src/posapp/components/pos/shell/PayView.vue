@@ -1612,7 +1612,7 @@ export default {
 }
 
 .pay-workspace :deep(.selected-row) {
-	background: var(--pos-selected-bg) !important;
+	background-color: var(--pos-selected-bg) !important;
 }
 
 .pay-workspace :deep(.credit-note-row) {

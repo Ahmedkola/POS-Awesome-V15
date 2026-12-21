@@ -44,7 +44,9 @@ export function useTheme() {
 		return null;
 	};
 
-	const normalizeResolvedTheme = (value: string | null): ResolvedTheme | null => {
+	const normalizeResolvedTheme = (
+		value: string | null,
+	): ResolvedTheme | null => {
 		if (value === "light" || value === "dark") {
 			return value;
 		}
@@ -55,7 +57,9 @@ export function useTheme() {
 	const initializeTheme = () => {
 		const root = document.documentElement;
 		const domTheme = normalizeTheme(root.getAttribute("data-theme-mode"));
-		const domResolvedTheme = normalizeResolvedTheme(root.getAttribute("data-theme"));
+		const domResolvedTheme = normalizeResolvedTheme(
+			root.getAttribute("data-theme"),
+		);
 
 		if (domTheme) {
 			setTheme(domTheme);
@@ -85,7 +89,7 @@ export function useTheme() {
 	};
 
 	// Set theme and update all systems
-	const setTheme = (newTheme: ThemeMode) => {
+	const setTheme = (newTheme: ThemeMode, sync = true) => {
 		const resolvedTheme =
 			newTheme === "automatic" ? getSystemTheme() : newTheme;
 
@@ -102,9 +106,7 @@ export function useTheme() {
 		const root = document.documentElement;
 		root.setAttribute("data-theme", resolvedTheme);
 		root.setAttribute("data-theme-mode", newTheme);
-
-		// Update CSS custom properties for immediate effect
-		updateCSSProperties(resolvedTheme);
+		root.style.setProperty("color-scheme", resolvedTheme);
 
 		// Force immediate DOM update to prevent caching lag
 		forceStyleRefresh();
@@ -113,19 +115,13 @@ export function useTheme() {
 		localStorage.setItem(THEME_STORAGE_KEY, newTheme);
 
 		// Sync with Frappe if available
-		syncWithFrappe(newTheme);
+		if (sync) syncWithFrappe(newTheme);
 	};
 
 	// Toggle between light and dark themes
 	const toggleTheme = () => {
 		const newTheme = isDarkMode.value ? "light" : "dark";
 		setTheme(newTheme);
-	};
-
-	// theme.css owns the palette. Inline colors previously replaced only part of
-	// that palette, leaving Vuetify, custom controls and teleported dialogs mismatched.
-	const updateCSSProperties = (themeName: ResolvedTheme) => {
-		document.documentElement.style.setProperty("color-scheme", themeName);
 	};
 
 	// Minimal style refresh - remove heavy DOM manipulation
@@ -201,7 +197,7 @@ export function useTheme() {
 						themeMode.value = resolvedTheme;
 						theme.value = resolvedTheme;
 						isDarkMode.value = resolvedTheme === "dark";
-						updateCSSProperties(resolvedTheme);
+						root.style.setProperty("color-scheme", resolvedTheme);
 					}
 				}
 			});
@@ -216,18 +212,21 @@ export function useTheme() {
 	};
 
 	// Computed properties for common theme values
+	// CSS owns the palette for both initial render and subsequent theme switches.
+	// Keep this compatibility API reactive without introducing another color table.
 	const themeColors = computed(() => {
+		void theme.value;
+		const styles = getComputedStyle(document.documentElement);
+		const color = (token: string) => styles.getPropertyValue(token).trim();
 		return {
-			background: isDarkMode.value ? "#121212" : "#ffffff",
-			surface: isDarkMode.value ? "#1E1E1E" : "#ffffff",
-			surfaceVariant: isDarkMode.value ? "#2d2d2d" : "#f5f5f5",
-			primary: isDarkMode.value ? "#00D4FF" : "#0097A7",
-			textPrimary: isDarkMode.value ? "#ffffff" : "#212121",
-			textSecondary: isDarkMode.value ? "#e0e0e0" : "#666666",
-			border: isDarkMode.value
-				? "rgba(255, 255, 255, 0.12)"
-				: "rgba(0, 0, 0, 0.12)",
-			cardBackground: isDarkMode.value ? "#1E1E1E" : "#ffffff",
+			background: color("--pos-bg-primary"),
+			surface: color("--pos-surface"),
+			surfaceVariant: color("--pos-surface-variant"),
+			primary: color("--pos-primary"),
+			textPrimary: color("--pos-text-primary"),
+			textSecondary: color("--pos-text-secondary"),
+			border: color("--pos-border"),
+			cardBackground: color("--pos-card-bg"),
 		};
 	});
 

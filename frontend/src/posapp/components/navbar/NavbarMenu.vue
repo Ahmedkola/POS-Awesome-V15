@@ -8,7 +8,24 @@
 		:max-height="isMobile ? '90vh' : undefined"
 	>
 		<template #activator="{ props }">
+			<button
+				v-if="isRetail"
+				v-bind="props"
+				type="button"
+				class="retail-user-chip"
+				data-testid="retail-user-chip"
+				:aria-label="__('Open actions menu')"
+				:title="__('Open actions menu')"
+			>
+				<span class="retail-user-chip__avatar">{{ cashierInitials }}</span>
+				<span class="retail-user-chip__copy">
+					<span class="retail-user-chip__name">{{ cashierDisplayName }}</span>
+					<span class="retail-user-chip__role">{{ __("Cashier") }}</span>
+				</span>
+				<v-icon icon="mdi-chevron-down" size="20" />
+			</button>
 			<v-btn
+				v-else
 				v-bind="props"
 				:variant="isMobile ? 'text' : 'elevated'"
 				:icon="isMobile"
@@ -127,7 +144,7 @@
 							<v-icon size="22" aria-hidden="true">mdi-cog-outline</v-icon>
 						</div>
 						<div class="settings-launch-card__copy">
-							<div class="settings-launch-card__title">{{ __("Settings") }}</div>
+							<div class="settings-launch-card__title">{{ __("Quick Tools") }}</div>
 							<div class="settings-launch-card__subtitle">
 								{{ __("Language, theme, terminal tools, and session controls.") }}
 							</div>
@@ -323,8 +340,10 @@ const FALLBACK_LANGUAGES = [
 	{ code: "pt", name: "Português", native_name: "Português" },
 ];
 
+import { workspaceCustomization } from "../../composables/core/workspaceCustomization";
 import { useLastInvoicePrinting } from "../../composables/core/useLastInvoicePrinting";
 import { useUIStore } from "../../stores/uiStore";
+import { isRetailTemplate } from "../../utils/posUiTemplate";
 import { useUpdateStore } from "../../stores/updateStore";
 import { requestSafeRefresh } from "../../services/safeRefresh";
 import { useEmployeeStore } from "../../stores/employeeStore";
@@ -396,6 +415,22 @@ export default {
 			return lang?.name || this.selectedLanguage.toUpperCase();
 		},
 		// Mobile breakpoint detection
+		isRetail() {
+			return isRetailTemplate(this.posProfile, this.windowWidth);
+		},
+		cashierDisplayName() {
+			const bootName =
+				typeof frappe !== "undefined" ? frappe.session?.user_fullname || frappe.session?.user : "";
+			return this.cashierName || bootName || __("Cashier");
+		},
+		cashierInitials() {
+			const words = String(this.cashierDisplayName || "")
+				.split(/\s+/)
+				.filter(Boolean);
+			const initials =
+				words.length > 1 ? words[0][0] + words[1][0] : String(words[0] || "?").slice(0, 2);
+			return initials.toUpperCase();
+		},
 		isMobile() {
 			return this.windowWidth < 768;
 		},
@@ -406,11 +441,11 @@ export default {
 			return this.windowWidth >= 1024;
 		},
 		panelTitle() {
-			return this.activePanel === "settings" ? __("Settings") : __("Quick Actions");
+			return this.activePanel === "settings" ? __("Quick Tools") : __("Quick Actions");
 		},
 		panelSubtitle() {
 			return this.activePanel === "settings"
-				? __("Grouped controls for terminal, UI, and session settings.")
+				? __("Language, appearance, terminal and session actions.")
 				: __("Fast cashier actions for active shifts.");
 		},
 		quickActions() {
@@ -516,6 +551,14 @@ export default {
 					title: __("Terminal"),
 					description: __("Customer-facing tools and printer setup."),
 					actions: [
+						this.posProfile?.name ? {
+							id: "terminal-setup",
+							label: __("Terminal setup"),
+							subtitle: __("Test scanner and review register readiness"),
+							icon: "mdi-monitor-dashboard",
+							tone: "primary",
+							handler: "terminalSetup",
+						} : null,
 						this.isEnabledSetting(this.posProfile?.posa_enable_customer_display)
 							? {
 									id: "customer-display",
@@ -541,6 +584,7 @@ export default {
 					title: __("Tools"),
 					description: __("Updates and app info that stay out of the cashier flow."),
 					actions: [
+						{ id: "customize-workspace", label: __("Customize workspace"), subtitle: __("Cards, buttons, columns and table widths"), icon: "mdi-tune-variant", tone: "primary", handler: "customizeWorkspace", disabled: !workspaceCustomization.available.value },
 						{
 							id: "switch-to-desk",
 							label: __("Switch to Desk"),
@@ -676,6 +720,11 @@ export default {
 					uiStore.openInvoiceManagement("history", uiStore.draftSource || "invoice");
 					break;
 				}
+				case "customizeWorkspace": this.closeMenu(); workspaceCustomization.open("cards"); break;
+				case "terminalSetup":
+					this.closeMenu();
+					this.$emit("terminal-setup");
+					break;
 				case "safeRefresh":
 					this.closeMenu();
 					requestSafeRefresh();
@@ -798,7 +847,6 @@ export default {
 				this.originalWesternNumerals = this.useWesternNumerals;
 				this.showNotification("Settings updated. Reloading...", "success");
 				this.closeLanguageDialog();
-				this.$emit("clear-cache");
 				setTimeout(() => {
 					requestSafeRefresh();
 				}, 200);
@@ -823,8 +871,6 @@ export default {
 
 					this.showNotification("Language changed successfully! Reloading...", "success");
 					this.closeLanguageDialog();
-
-					this.$emit("clear-cache");
 
 					setTimeout(() => {
 						requestSafeRefresh();
@@ -930,6 +976,7 @@ export default {
 		"toggle-offline",
 		"clear-cache",
 		"show-about",
+		"terminal-setup",
 		"toggle-theme",
 		"logout",
 		"refresh-cache-usage",

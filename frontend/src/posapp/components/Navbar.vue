@@ -32,6 +32,7 @@
 					/>
 					<OfflineStatusPanel
 						v-model="offlinePanelOpen"
+						:can-maintain="canManageSettings"
 						@toggle-offline="toggleManualOfflineFromPanel"
 						@refresh-offline-data="handleRefreshOfflineDataAction"
 						@rebuild-offline-data="handleRebuildOfflineDataAction"
@@ -78,6 +79,7 @@
 					:manual-offline="manualOffline"
 					:network-online="networkOnline"
 					:server-online="serverOnline"
+					@terminal-setup="terminalSetupOpen = true"
 					@close-shift="openCloseShift"
 					@sync-invoices="syncPendingInvoices"
 					@open-employee-switch="openEmployeeSwitch"
@@ -104,6 +106,15 @@
 			@open-settings="openSettingsPanel"
 			@change-page="changePage"
 		/>
+		<TerminalSetup
+			v-if="terminalSetupOpen && posProfile"
+			:key="[posProfile.name, currentCashier?.user, uiStore.posOpeningShift?.name].join('/')"
+			:profile="posProfile"
+			:shift="uiStore.posOpeningShift?.name"
+			:can-manage="canManageSettings"
+			@close="terminalSetupOpen = false"
+			@status="terminalSetupOpen = false; offlineSyncStore.setPanelOpen(true)"
+		/>
 		<NavbarSettingsPanel
 			v-model="settingsPanelOpen"
 			:sections="settingsSections"
@@ -129,6 +140,7 @@
 			v-model="showOfflineInvoices"
 			:pos-profile="posProfile"
 			:pending-count="pendingInvoices"
+			:offline="manualOffline || !networkOnline || !serverOnline"
 			@deleted="updateAfterDelete"
 			@sync-all="syncPendingInvoices"
 		/>
@@ -159,6 +171,7 @@ import { defineAsyncComponent } from "vue";
 import NavbarAppBar from "./navbar/NavbarAppBar.vue";
 import NavbarDrawer from "./navbar/NavbarDrawer.vue";
 import NavbarMenu from "./navbar/NavbarMenu.vue";
+import TerminalSetup from "./navbar/TerminalSetup.vue";
 import NavbarSettingsPanel from "./navbar/NavbarSettingsPanel.vue";
 import NotificationBell from "./navbar/NotificationBell.vue";
 import OfflineStatusPanel from "./navbar/OfflineStatusPanel.vue";
@@ -240,6 +253,7 @@ export default {
 		NavbarAppBar,
 		NavbarDrawer,
 		NavbarMenu,
+		TerminalSetup,
 		NavbarSettingsPanel,
 		NotificationBell,
 		OfflineStatusPanel,
@@ -323,6 +337,7 @@ export default {
 			companyImg: posLogo,
 			showAboutDialog: false,
 			showOfflineInvoices: false,
+			terminalSetupOpen: false,
 			settingsPanelOpen: false,
 			lastSyncTotalsSnapshot: { pending: 0, synced: 0, drafted: 0 },
 			syncNotificationPrimed: false,
@@ -333,6 +348,7 @@ export default {
 			terminalLockRetryAttempt: 0,
 			terminalLockRequestInFlight: null,
 			terminalEmployeesRequestId: 0,
+			terminalEmployeesLoadedOffline: false,
 		};
 	},
 	watch: {
@@ -361,6 +377,11 @@ export default {
 			},
 			immediate: true,
 		},
+		terminalOnline(online) {
+			if (online && this.terminalEmployeesLoadedOffline) {
+				void this.fetchTerminalEmployees();
+			}
+		},
 		offlineStatusState: {
 			handler() {
 				this.syncOfflineStatusSurface();
@@ -376,8 +397,18 @@ export default {
 		},
 	},
 	computed: {
+		canManageSettings() {
+			const session = window.frappe?.session?.user;
+			return Boolean(
+				session && window.frappe?.boot?.posa_manage_settings &&
+				(!this.currentCashier?.user || this.currentCashier.user === session),
+			);
+		},
 		posProfileName() {
 			return String(this.posProfile?.name || "").trim();
+		},
+		terminalOnline() {
+			return this.networkOnline && this.serverOnline && !this.manualOffline;
 		},
 		appBarColor() {
 			return this.isDark ? this.$vuetify.theme.themes.dark.colors.surface : "white";
@@ -399,9 +430,9 @@ export default {
 		drawerFooterAction() {
 			return {
 				id: "settings",
-				text: this.__("Settings"),
+				text: this.__("Quick Tools"),
 				subtitle: this.__("Offline, terminal, and system controls"),
-				icon: "mdi-cog-outline",
+				icon: "mdi-tools",
 			};
 		},
 		settingsSections() {
@@ -437,6 +468,15 @@ export default {
 			];
 
 			const terminalActions = [];
+			if (this.posProfileName) {
+				terminalActions.push({
+					id: "terminal-setup",
+					label: this.__("Terminal setup"),
+					subtitle: this.__("Check shift, scanner, printer, drawer, offline data and shortcuts"),
+					icon: "mdi-monitor-dashboard",
+					tone: "primary",
+				});
+			}
 			if (this.posProfile?.posa_enable_customer_display) {
 				terminalActions.push({
 					id: "open-customer-display",
@@ -486,7 +526,9 @@ export default {
 					id: "offline-sync",
 					title: this.__("Offline & Sync"),
 					description: this.__("Keep offline prerequisites healthy and recover stale data safely."),
-					actions: offlineActions,
+					actions: offlineActions.filter(
+						({ id }) => this.canManageSettings || !["rebuild-offline-data", "clear-cache"].includes(id),
+					),
 				},
 				{
 					id: "terminal-devices",
@@ -539,6 +581,7 @@ export default {
 		if (this.eventBus) {
 			this.eventBus.off("show_message");
 			this.eventBus.off("set_company", this.handleSetCompany);
+			this.eventBus.off("open_invoice_sync", this.openInvoiceSync);
 			this.eventBus.off("invoice_submission_failed", this.handleInvoiceSubmissionFailed);
 			if (this.employeeSwitchHandler) {
 				this.eventBus.off("open_employee_switch", this.employeeSwitchHandler);
@@ -572,6 +615,9 @@ export default {
 		},
 		updateNavigationItems() {
 			const items = this.baseItems.map((item) => ({ ...item, text: this.__(item.text) }));
+			if (this.canManageSettings) {
+				items.push({ text: this.__("Settings Center"), icon: "mdi-cog-outline", to: "/settings" });
+			}
 			if (this.posProfile?.posa_use_gift_cards) {
 				items.splice(2, 0, {
 					text: this.__("Gift Cards"),
@@ -598,6 +644,9 @@ export default {
 		async fetchTerminalEmployees() {
 			const profileName = this.posProfileName;
 			const requestId = ++this.terminalEmployeesRequestId;
+			// An offline cashier must verify their PIN before resuming online checkout.
+			const needsOnlineVerification = this.employeeStore.cashierVerifiedOffline;
+			this.terminalEmployeesLoadedOffline = Boolean(profileName) && isOffline();
 			if (!profileName) {
 				this.employeeStore.resetTerminalEmployeesLoad();
 				this.employeeStore.applyTerminalState(null);
@@ -612,7 +661,7 @@ export default {
 				timeoutMs: TERMINAL_SECURITY_REQUEST_TIMEOUT_MS,
 			});
 			this.employeeStore.beginTerminalEmployeesLoad(profileName, cachedEmployees);
-			if (isOffline()) {
+			if (this.terminalEmployeesLoadedOffline) {
 				this.employeeStore.completeTerminalEmployeesLoad(
 					profileName,
 					loadOfflineCashiers(profileName),
@@ -684,12 +733,12 @@ export default {
 			if (stateResult.status === "fulfilled") {
 				if (this.employeeStore.terminalLockPending && stateResult.value?.message?.locked !== true) {
 					this.scheduleTerminalLockRetry();
-				} else {
+				} else if (!needsOnlineVerification) {
 					this.employeeStore.applyTerminalState(stateResult.value?.message);
 				}
 			} else {
 				console.error("Failed to load authoritative terminal state", stateResult.reason);
-				this.employeeStore.applyTerminalState(null);
+				if (!needsOnlineVerification) this.employeeStore.applyTerminalState(null);
 			}
 			finishStartupPhase(
 				phase,
@@ -835,9 +884,13 @@ export default {
 			}
 		},
 
+		openInvoiceSync() {
+			this.showOfflineInvoices = true;
+		},
 		setupEventListeners() {
 			if (this.eventBus) {
 				this.eventBus.on("show_message", (data) => this.toastStore.show(data));
+				this.eventBus.on("open_invoice_sync", this.openInvoiceSync);
 				this.eventBus.on("invoice_submission_failed", this.handleInvoiceSubmissionFailed);
 				this.employeeSwitchHandler = () => this.openEmployeeSwitch();
 				this.lockPosHandler = () => this.lockPosScreen();
@@ -893,7 +946,25 @@ export default {
 			this.refreshCacheUsage();
 			this.$emit("refresh-offline-data");
 		},
-		handleRebuildOfflineDataAction() {
+		async authorizeMaintenance() {
+			const profile = this.posProfileName;
+			if (!profile || !this.canManageSettings) return false;
+			try {
+				const response = await frappe.call({
+					method: "posawesome.posawesome.api.settings.authorize_terminal_maintenance",
+					args: { pos_profile: profile },
+				});
+				return response?.message === true && this.canManageSettings && this.posProfileName === profile;
+			} catch {
+				this.toastStore.show({
+					color: "warning",
+					title: this.__("Could not verify manager access. Check your connection and cashier login."),
+				});
+				return false;
+			}
+		},
+		async handleRebuildOfflineDataAction() {
+			if (!(await this.authorizeMaintenance())) return;
 			this.closeOfflineStatusPanel();
 			this.$emit("rebuild-offline-data");
 		},
@@ -909,6 +980,10 @@ export default {
 		},
 		handleSettingsPanelAction(actionId) {
 			switch (actionId) {
+				case "terminal-setup":
+					this.closeSettingsPanel();
+					this.terminalSetupOpen = true;
+					break;
 				case "refresh-offline-data":
 					this.closeSettingsPanel();
 					this.refreshCacheUsage();
@@ -916,8 +991,7 @@ export default {
 					break;
 				case "rebuild-offline-data":
 					this.closeSettingsPanel();
-					this.$emit("rebuild-offline-data");
-					break;
+					return this.handleRebuildOfflineDataAction();
 				case "clear-cache":
 					this.closeSettingsPanel();
 					this.refreshCacheUsage();
@@ -1020,6 +1094,7 @@ export default {
 			let shouldReload = false;
 			try {
 				this.clearingCache = true;
+				if (!(await this.authorizeMaintenance())) return;
 				this.toastStore.show({
 					color: "info",
 					title: this.__("Clearing local cache..."),
@@ -1046,6 +1121,7 @@ export default {
 				this.toastStore.show({
 					color: "error",
 					title: this.__("Failed to clear cache"),
+					detail: e instanceof Error ? e.message : String(e),
 				});
 			} finally {
 				this.clearingCache = false;
@@ -1134,8 +1210,7 @@ export default {
 
 			if (normalized.pending === 0 && previous.pending > 0 && diffSynced === 0 && diffDrafted === 0) {
 				this.toastStore.show({
-					title: this.__("Offline invoices synced"),
-					detail: this.__("All pending invoices are up to date"),
+					title: this.__("No pending offline invoices"),
 					color: "success",
 				});
 			}
