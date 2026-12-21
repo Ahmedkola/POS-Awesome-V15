@@ -2180,7 +2180,7 @@ export default {
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
-	padding-block: 8px;
+	padding-block: 6px;
 }
 
 .invoice-shell--classic :deep(.invoice-card-layout:not(.invoice-card-layout--editing))
@@ -2205,19 +2205,28 @@ export default {
 	border: 0;
 	box-shadow: none !important;
 	margin-bottom: 0 !important;
-	padding: 0 var(--pos-space-3) !important;
+	padding: 0 8px !important;
+}
+
+.invoice-shell--classic .invoice-section-card--posting :deep(.pos-header-bar > .v-row) {
+	margin: 0;
+}
+
+.invoice-shell--classic .invoice-section-card--posting :deep(.posting-balance-column) {
+	flex: 1 1 auto;
+	max-width: 100%;
+	padding: 0;
 }
 
 .invoice-shell--classic .invoice-section-card--posting :deep(.balance-container) {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	gap: 4px 12px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 8px;
 	align-content: center;
 	min-height: var(--pos-control-height);
 }
 
 .invoice-shell--classic .invoice-section-card--posting :deep(.balance-label) {
-	grid-column: 1;
 	font-size: 12px;
 	line-height: 16px;
 	color: var(--pos-text-secondary);
@@ -2225,13 +2234,10 @@ export default {
 
 .invoice-shell--classic .invoice-section-card--posting :deep(.balance-chip),
 .invoice-shell--classic .invoice-section-card--posting :deep(.balance-skeleton) {
-	grid-column: 1;
-	justify-self: start;
+	min-height: 24px;
 }
 
 .invoice-shell--classic .invoice-section-card--posting :deep(.balance-container > .v-btn) {
-	grid-column: 2;
-	grid-row: 1 / span 2;
 	align-self: center;
 	font-size: 12px;
 	font-weight: 500;
@@ -2241,7 +2247,7 @@ export default {
 .invoice-shell--classic .invoice-section-card--customer :deep(.invoice-customer-section) {
 	flex: 0 0 auto;
 	margin: 0;
-	padding: 0 var(--pos-space-3) !important;
+	padding: 0 8px !important;
 }
 
 .invoice-shell--classic .invoice-section-card--customer :deep(.invoice-customer-section > [class*="v-col"]) {
@@ -2295,36 +2301,39 @@ export default {
 	padding: 0;
 }
 
-/* Join the standard customer/account pair into a single header surface.
-   Explicit custom card widths and edit mode retain their independent cards. */
-@container invoice-layout (min-width: 721px) {
-	.invoice-shell--classic :deep(.invoice-card-layout:not(.invoice-card-layout--editing)
-		.invoice-card-layout__cards:has(> [data-invoice-card="customer"].invoice-card-layout__card--auto + [data-invoice-card="posting"].invoice-card-layout__card--auto)) {
-		column-gap: 0;
-	}
+/* One surface for the customer/account row and invoice search, without moving
+   component instances or changing the saved card order/widths. Edit mode keeps
+   separate cards and headings so the existing workspace tools remain usable. */
+.invoice-shell--classic :deep(.invoice-card-layout:not(.invoice-card-layout--editing) .invoice-card-layout__cards) {
+	--workspace-layout-gap: 0px;
+	gap: 0;
+	background: var(--pos-card-bg);
+	border: 1px solid var(--pos-border-light);
+	border-radius: var(--pos-radius-md);
+}
 
-	.invoice-shell--classic :deep(.invoice-card-layout:not(.invoice-card-layout--editing)
-		[data-invoice-card="customer"].invoice-card-layout__card--auto:has(+ [data-invoice-card="posting"].invoice-card-layout__card--auto)
-		> .invoice-section-card) {
-		border-start-end-radius: 0 !important;
-		border-end-end-radius: 0 !important;
-		border-inline-end: 0;
-	}
+.invoice-shell--classic :deep(.invoice-card-layout:not(.invoice-card-layout--editing) .invoice-section-card) {
+	border: 0;
+	border-radius: 0;
+	background: transparent !important;
+}
 
-	.invoice-shell--classic :deep(.invoice-card-layout:not(.invoice-card-layout--editing)
-		[data-invoice-card="customer"].invoice-card-layout__card--auto + [data-invoice-card="posting"].invoice-card-layout__card--auto
-		> .invoice-section-card) {
-		border-start-start-radius: 0 !important;
-		border-end-start-radius: 0 !important;
-		border-inline-start: 1px solid var(--pos-border);
-		justify-content: center;
-	}
+.invoice-shell--classic :deep(.invoice-card-layout:not(.invoice-card-layout--editing) .invoice-items-card > .invoice-section-heading) {
+	display: none;
+}
 
-	.invoice-shell--classic :deep(.invoice-card-layout:not(.invoice-card-layout--editing)
-		[data-invoice-card="customer"].invoice-card-layout__card--auto + [data-invoice-card="posting"].invoice-card-layout__card--auto
-		.invoice-section-heading) {
-		display: none;
-	}
+.invoice-shell--classic :is(.invoice-section-card--customer, .invoice-section-card--posting),
+.invoice-shell--classic :deep(.invoice-items-toolbar) {
+	--pos-control-height: var(--pos-control-height-compact);
+}
+
+.invoice-shell--classic :is(.invoice-section-card--customer, .invoice-section-card--posting) :deep(.v-field__input),
+.invoice-shell--classic :deep(.invoice-items-toolbar .v-field__input) {
+	min-height: var(--pos-control-height);
+}
+
+.invoice-shell--classic :deep(.column-selector-btn) {
+	height: var(--pos-control-height);
 }
 
 .invoice-items-card {

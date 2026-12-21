@@ -1,5 +1,6 @@
 <template>
 	<div
+		ref="posRoot"
 		class="pos-main-container dynamic-container"
 		:class="[
 			rtlClasses,
@@ -337,6 +338,7 @@ import Variants from "../items/Variants.vue";
 import Returns from "../flows/Returns.vue";
 import MpesaPayments from "../payments/Mpesa-Payments.vue";
 import { inject, ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from "vue";
+import { useResizeObserver } from "@vueuse/core";
 import { usePosShift } from "../../../composables/pos/shared/usePosShift";
 import { useOffers } from "../../../composables/pos/shared/useOffers";
 // Import the cache cleanup function
@@ -357,6 +359,7 @@ import { shouldFocusCartQtyAfterItemAdd } from "../../../utils/cartFocusSettings
 
 export default {
 	setup() {
+		const posRoot = ref(null);
 		const eventBus = inject("eventBus");
 		const dialog = ref(false);
 		const invoicePanel = ref(null);
@@ -392,6 +395,18 @@ export default {
 			isRetailTemplate(posProfile.value, responsive.windowWidth.value),
 		);
 		const useCompactPosSwitcher = computed(() => responsive.windowWidth.value < 1100);
+		// Measure only the reference panel; the sale panel must never enlarge it.
+		useResizeObserver(
+			() =>
+				!counterGridActive.value && !retailActive.value && !useCompactPosSwitcher.value
+					? posRoot.value?.querySelector(".items-selector-shell > .item-action-toolbar")
+					: null,
+			(entries) => {
+				const height = entries[0]?.target.getBoundingClientRect().height;
+				if (height > 0) posRoot.value?.style.setProperty("--classic-footer-height", `${height}px`);
+			},
+			{ box: "border-box" },
+		);
 		const compactPanel = ref("selector");
 		const isPhone = computed(() => responsive.isPhone.value);
 		const showBottomDock = computed(
@@ -909,6 +924,7 @@ export default {
 		watch(counterItemSearchOpen, (open) => { if (!open && workspaceCustomization.isEditing("selector")) workspaceCustomization.cancel(); });
 
 		return {
+			posRoot,
 			customizationActive: workspaceCustomization.active,
 			...responsive,
 			...rtl,
@@ -1465,6 +1481,7 @@ export default {
 		display: flex;
 		flex: 1 1 0;
 		flex-direction: column;
+		gap: 0;
 		min-height: 0;
 		overflow: hidden;
 	}
@@ -1480,6 +1497,11 @@ export default {
 
 	.pos-main-container--classic-desktop :deep(.sticky-summary-card) {
 		position: static;
+		/* Border-box height follows the unchanged filter panel, including wrapping. */
+		box-sizing: border-box;
+		height: var(--classic-footer-height, auto);
+		min-height: 0;
+		overflow: auto;
 	}
 
 	.dynamic-col--selector :deep(.items-selector-shell > .item-action-toolbar),
