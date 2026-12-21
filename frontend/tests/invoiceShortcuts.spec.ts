@@ -215,6 +215,33 @@ describe("invoiceShortcuts", () => {
 		expect(event.defaultPrevented).toBe(true);
 	});
 
+	it.each([["F3", "qty"], ["F10", "rate"]])(
+		"uses %s to focus %s through the existing cart field flow",
+		async (key, field) => {
+			const vm = createVm();
+			const event = new KeyboardEvent("keydown", { key, cancelable: true });
+			await (invoiceShortcuts as any).handleInvoiceShortcut.call(vm, event);
+			expect(vm.eventBus.emit).toHaveBeenCalledWith("set_compact_panel", "invoice");
+			expect(vm.focusItemTableField).toHaveBeenCalledWith(field);
+			expect(event.defaultPrevented).toBe(true);
+		},
+	);
+
+	it.each(["F3", "F10"])("does not steal modified %s or focus the cart during payment", async (key) => {
+		for (const modifier of ["altKey", "ctrlKey", "metaKey", "shiftKey"]) {
+			const vm = createVm();
+			const event = new KeyboardEvent("keydown", { key, [modifier]: true, cancelable: true });
+			await (invoiceShortcuts as any).handleInvoiceShortcut.call(vm, event);
+			expect(vm.focusItemTableField).not.toHaveBeenCalled();
+			expect(event.defaultPrevented).toBe(false);
+		}
+		const vm = { ...createVm(), paymentVisible: true };
+		const event = new KeyboardEvent("keydown", { key, cancelable: true });
+		await (invoiceShortcuts as any).handleInvoiceShortcut.call(vm, event);
+		expect(vm.focusItemTableField).not.toHaveBeenCalled();
+		expect(event.defaultPrevented).toBe(false);
+	});
+
 	it("switches compact layout to the invoice before entering invoice table grid mode", async () => {
 		const vm = createVm();
 		const event = createAltEvent("ArrowRight", "ArrowRight");

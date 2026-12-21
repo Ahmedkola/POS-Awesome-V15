@@ -5,6 +5,7 @@
 			'sticky-summary-card--dock-safe': useCompactSaleDock && !isCounterGrid,
 			'counter-grid-summary-card': isCounterGrid,
 			'retail-summary-card': isRetail,
+			'classic-summary-card': !isCounterGrid && !isRetail && !useCompactSaleDock,
 		}"
 	>
 		<div v-if="isCounterGrid" class="counter-grid-summary" data-testid="counter-grid-summary">
@@ -996,7 +997,6 @@ defineExpose({
 
 .summary-hero {
 	position: relative;
-	flex-wrap: wrap;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -1073,6 +1073,57 @@ defineExpose({
 
 .summary-field--dock :deep(.v-field) {
 	background: rgba(var(--v-theme-surface), 0.92);
+}
+
+.classic-summary-card .summary-content {
+	display: grid;
+	grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+	align-items: center;
+	gap: var(--pos-space-2);
+	margin: 0;
+}
+
+.classic-summary-card :is(.invoice-summary-main, .invoice-summary-actions) {
+	width: 100%;
+	max-width: none;
+	padding: 0;
+}
+
+.classic-summary-card .summary-hero {
+	padding: var(--pos-space-2) var(--pos-space-3);
+	background: var(--pos-surface-muted);
+}
+
+.classic-summary-card .summary-hero__copy {
+	gap: 2px;
+}
+
+.classic-summary-card .invoice-summary-actions {
+	position: static;
+}
+
+.classic-summary-card :deep(.workspace-buttons:not(.workspace-buttons--custom)) {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.classic-summary-card :deep(.workspace-buttons:not(.workspace-buttons--custom) .workspace-buttons__item) {
+	flex: 1 1 116px;
+}
+
+.classic-summary-card :deep(.workspace-buttons:not(.workspace-buttons--custom) [data-workspace-button="pay"]) {
+	grid-column: 1 / -1;
+}
+
+.classic-summary-card :deep(.summary-btn) {
+	height: auto;
+	min-height: var(--pos-control-height) !important;
+	white-space: normal;
+}
+
+.classic-summary-card :deep(.summary-btn .v-btn__content) {
+	min-width: 0;
+	white-space: normal;
 }
 
 @media (max-width: 1279px) {

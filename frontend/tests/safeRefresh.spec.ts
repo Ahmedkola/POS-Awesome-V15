@@ -78,6 +78,7 @@ describe("safe refresh persistence gate", () => {
 				idempotency_key: "invoice:active",
 				payload: { invoice: { posa_client_request_id: "active" } },
 				status: "syncing",
+				lastAttemptAt: new Date().toISOString(),
 				invoice: {},
 			});
 			await expect(prepareSafeRefresh(() => false)).rejects.toThrow(
@@ -85,6 +86,12 @@ describe("safe refresh persistence gate", () => {
 			);
 		},
 	);
+	it("ignores a legacy resource snapshot without a valid lease and preserves its contents", async () => {
+		const row = { key: "legacy", status: "syncing", lastAttemptAt: "invalid" };
+		await db.table("sync_state").put(row);
+		await expect(prepareSafeRefresh(() => false)).resolves.toMatchObject({ pendingInvoices: 0 });
+		expect(await db.table("sync_state").get(row.key)).toEqual(row);
+	});
 	it("shows recovery journals even when no invoices are pending, without deleting them", async () => {
 		localStorage.setItem(
 			"posa_cart_recovery_v1:other-profile",
@@ -116,6 +123,11 @@ describe("safe refresh persistence gate", () => {
 		vi.spyOn(useSyncCoordinator(), "hasActiveRuns").mockReturnValue(true);
 		await expect(prepareSafeRefresh(() => false)).rejects.toThrow(
 			"sync is running",
+		);
+	});
+	it("blocks the coordinator that owns the active checkout sync", async () => {
+		await expect(prepareSafeRefresh(() => false, () => true)).rejects.toThrow(
+			"Background data sync is running",
 		);
 	});
 	it("propagates persistence failure rather than reporting a safe reload", async () => {

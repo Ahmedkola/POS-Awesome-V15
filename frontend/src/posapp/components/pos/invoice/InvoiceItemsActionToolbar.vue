@@ -24,9 +24,9 @@
 			prepend-icon="mdi-tune-variant"
 			@click="workspaceCustomization.open('invoice')"
 			class="column-selector-btn"
-			:aria-label="__('Table options')"
+			:aria-label="__('Columns')"
 		>
-			<span class="invoice-items-toolbar__label">{{ __("Table options") }}</span>
+			<span class="invoice-items-toolbar__label">{{ __("Columns") }}</span>
 		</v-btn>
 	</div>
 </template>

@@ -234,6 +234,14 @@ const invoiceShortcuts: Record<string, unknown> & ThisType<InvoiceShortcutsVm> =
 			}
 
 			const key = shortcutAction(event.key);
+			const isFunctionFieldShortcut = key === "F3" || key === "F10";
+			if (
+				isFunctionFieldShortcut &&
+				(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+					this.paymentVisible || this.cancel_dialog || hasVisibleOverlay())
+			) {
+				return;
+			}
 
 			if (shouldEnterInvoiceGridFromArrow(event)) {
 				const count = this.items?.length || 0;
@@ -291,7 +299,7 @@ const invoiceShortcuts: Record<string, unknown> & ThisType<InvoiceShortcutsVm> =
 				return;
 			}
 
-			if (!isAltOnly(event)) {
+			if (!isAltOnly(event) && !isFunctionFieldShortcut) {
 				return;
 			}
 
@@ -406,7 +414,7 @@ const invoiceShortcuts: Record<string, unknown> & ThisType<InvoiceShortcutsVm> =
 				return;
 			}
 
-			if (isLetter(event, "q")) {
+			if (key === "F3" || isLetter(event, "q")) {
 				consumeEvent(event);
 				showCompactPanel(this.eventBus, "invoice");
 				this.focusItemTableField("qty");
@@ -427,7 +435,7 @@ const invoiceShortcuts: Record<string, unknown> & ThisType<InvoiceShortcutsVm> =
 				return;
 			}
 
-			if (isLetter(event, "r")) {
+			if (key === "F10" || isLetter(event, "r")) {
 				consumeEvent(event);
 				showCompactPanel(this.eventBus, "invoice");
 				this.focusItemTableField("rate");

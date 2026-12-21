@@ -2,7 +2,7 @@
 	<v-app class="container1 posapp pos-theme-root" :class="rtlClasses">
 		<AppLoadingOverlay :visible="globalLoading" />
 		<UpdatePrompt />
-		<SafeRefreshDialog />
+		<SafeRefreshDialog :is-sync-running="isOfflineSyncRunning" />
 		<v-main class="main-content">
 			<ClosingDialog />
 			<Navbar
@@ -237,6 +237,7 @@ const syncCoordinator = new SyncCoordinator({
 		offlineSyncStore.setResourceStates(filterSupportedOfflineSyncStates(states));
 	},
 });
+const isOfflineSyncRunning = () => syncCoordinator.hasActiveRuns();
 const offlineSyncRuntime = createOfflineSyncRuntime({
 	canSync: canRunOfflineSync,
 	canRunTimerSync: canRunTimerOfflineSync,

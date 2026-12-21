@@ -41,7 +41,7 @@ describe("sw updater version transitions", () => {
 		});
 	});
 
-	it("clears reload state instead of looping when the controller version matches the runtime", () => {
+	it("reloads once on request even when the controller already matches the runtime", () => {
 		expect(
 			resolveActiveVersionTransition({
 				version: "build-2000",
@@ -54,9 +54,17 @@ describe("sw updater version transitions", () => {
 			syncCurrentVersion: true,
 			syncAvailableVersion: false,
 			markUpdateApplied: false,
-			reloadWindow: false,
+			reloadWindow: true,
 			clearReloadState: true,
 		});
+		expect(
+			resolveActiveVersionTransition({
+				version: "build-2000",
+				runtimeVersion: "build-2000",
+				lastKnownActiveVersion: "build-2000",
+				reloadScheduled: false,
+			}).reloadWindow,
+		).toBe(false);
 	});
 });
 
@@ -178,6 +186,24 @@ describe("sw updater runtime safety", () => {
 		await vi.advanceTimersByTimeAsync(4000);
 
 		expect(updateStore.reloading).toBe(false);
+	});
+
+	it("falls back when a waiting worker never takes control", async () => {
+		const waiting = { postMessage: vi.fn() };
+		const { updateStore } = await loadUpdaterHarness({
+			registrationOverrides: { waiting },
+		});
+
+		await updateStore.reloadAction();
+		expect(waiting.postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" });
+		await vi.advanceTimersByTimeAsync(15_000);
+
+		expect(updateStore.reloading).toBe(false);
+		expect(updateStore.markUpdateApplied).not.toHaveBeenCalled();
+		expect(console.warn).toHaveBeenCalledWith(
+			"Service worker update did not finish before the reload deadline",
+			expect.any(Error),
+		);
 	});
 
 	it("clears reload flags when explicit update validation falls back after malformed payloads", async () => {

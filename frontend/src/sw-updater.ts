@@ -2,8 +2,8 @@ import { setActivePinia } from "pinia";
 import { pinia, useUpdateStore } from "./posapp/stores/index.js";
 
 const VERSION_ENDPOINT = "/assets/posawesome/dist/js/version.json";
-const SERVICE_WORKER_SCOPE = "/sw.js";
 const VERSION_CACHE_TTL = 30 * 1000;
+const UPDATE_RELOAD_TIMEOUT = 15_000;
 
 let cachedVersionInfo: {
 	version: string | null;
@@ -62,6 +62,17 @@ export function resolveActiveVersionTransition({
 }: ActiveVersionTransitionInput): ActiveVersionTransition {
 	const controllerVersionChanged = version !== lastKnownActiveVersion;
 
+	if (reloadScheduled) {
+		return {
+			nextLastKnownActiveVersion: version,
+			syncCurrentVersion: runtimeVersion === version,
+			syncAvailableVersion: false,
+			markUpdateApplied: runtimeVersion !== version,
+			reloadWindow: true,
+			clearReloadState: runtimeVersion === version,
+		};
+	}
+
 	if (!lastKnownActiveVersion) {
 		return {
 			nextLastKnownActiveVersion: version,
@@ -70,17 +81,6 @@ export function resolveActiveVersionTransition({
 			markUpdateApplied: false,
 			reloadWindow: false,
 			clearReloadState: false,
-		};
-	}
-
-	if (reloadScheduled) {
-		return {
-			nextLastKnownActiveVersion: version,
-			syncCurrentVersion: runtimeVersion === version,
-			syncAvailableVersion: false,
-			markUpdateApplied: runtimeVersion !== version,
-			reloadWindow: runtimeVersion !== version,
-			clearReloadState: runtimeVersion === version,
 		};
 	}
 
@@ -115,8 +115,10 @@ if (typeof window !== "undefined" && "serviceWorker" in navigator) {
 	let lastKnownActiveVersion = updateStore.currentVersion || null;
 	let hasRequestedInitialVersion = false;
 	let reloadScheduled = false;
+	let reloadDeadline: ReturnType<typeof setTimeout> | undefined;
 
 	function clearReloadState() {
+		clearTimeout(reloadDeadline);
 		reloadScheduled = false;
 		updateStore.reloading = false;
 	}
@@ -218,7 +220,7 @@ if (typeof window !== "undefined" && "serviceWorker" in navigator) {
 
 		if (!hasRequestedInitialVersion) {
 			hasRequestedInitialVersion = true;
-			await requestVersionFromController();
+			await requestVersionFromController(false);
 		}
 	}
 
@@ -246,12 +248,12 @@ if (typeof window !== "undefined" && "serviceWorker" in navigator) {
 		});
 	}
 
-	async function requestVersionFromController() {
+	async function requestVersionFromController(allowReload = true) {
 		const payload = await postMessageToController({
 			type: "CHECK_VERSION",
 		});
 		const parsed = parseVersionInfoPayload(payload);
-		handleActiveVersion(parsed.version, parsed.timestamp);
+		handleActiveVersion(parsed.version, parsed.timestamp, allowReload);
 		return parsed;
 	}
 
@@ -358,7 +360,7 @@ if (typeof window !== "undefined" && "serviceWorker" in navigator) {
 		return pendingVersionRequest;
 	}
 
-	function handleActiveVersion(version: string, timestamp: number | null) {
+	function handleActiveVersion(version: string, timestamp: number | null, allowReload = true) {
 		if (!version) return;
 		if (timestamp) {
 			cachedVersionInfo = {
@@ -371,7 +373,7 @@ if (typeof window !== "undefined" && "serviceWorker" in navigator) {
 			version,
 			runtimeVersion: updateStore.currentVersion || null,
 			lastKnownActiveVersion,
-			reloadScheduled,
+			reloadScheduled: allowReload && reloadScheduled,
 		});
 
 		lastKnownActiveVersion = decision.nextLastKnownActiveVersion;
@@ -380,7 +382,7 @@ if (typeof window !== "undefined" && "serviceWorker" in navigator) {
 			updateStore.markUpdateApplied(version, timestamp || null);
 		}
 
-		if (decision.clearReloadState) {
+		if (decision.clearReloadState || decision.reloadWindow) {
 			clearReloadState();
 		}
 
@@ -393,7 +395,6 @@ if (typeof window !== "undefined" && "serviceWorker" in navigator) {
 		}
 
 		if (decision.reloadWindow) {
-			reloadScheduled = false;
 			setTimeout(() => window.location.reload(), 50);
 		}
 	}
@@ -403,13 +404,21 @@ if (typeof window !== "undefined" && "serviceWorker" in navigator) {
 			reloadScheduled = true;
 			updateStore.reloading = true;
 			updateStore.resetSnooze();
+			reloadDeadline = setTimeout(() => {
+				fallbackAfterVersionFailure(
+					"Service worker update did not finish before the reload deadline",
+					new Error("Service worker update timed out"),
+					{ forceReload: reloadScheduled },
+				);
+			}, UPDATE_RELOAD_TIMEOUT);
 			const registration =
 				await navigator.serviceWorker.getRegistration(
-					SERVICE_WORKER_SCOPE,
+					window.location.href,
 				);
+			if (!reloadScheduled) return;
 			if (!registration) {
-				updateStore.reloading = false;
-				reloadScheduled = false;
+				clearReloadState();
+				window.location.reload();
 				return;
 			}
 			if (registration.waiting) {
@@ -419,7 +428,7 @@ if (typeof window !== "undefined" && "serviceWorker" in navigator) {
 			if (registration.installing) {
 				const installingWorker = registration.installing;
 				installingWorker.addEventListener("statechange", () => {
-					if (installingWorker.state === "installed") {
+					if (reloadScheduled && installingWorker.state === "installed") {
 						registration.waiting?.postMessage({
 							type: "SKIP_WAITING",
 						});
@@ -428,6 +437,7 @@ if (typeof window !== "undefined" && "serviceWorker" in navigator) {
 				return;
 			}
 			await registration.update();
+			if (!reloadScheduled) return;
 			const waitingWorker = registration.waiting as ServiceWorker | null;
 			if (waitingWorker) {
 				waitingWorker.postMessage({ type: "SKIP_WAITING" });
@@ -444,6 +454,7 @@ if (typeof window !== "undefined" && "serviceWorker" in navigator) {
 				);
 			}
 
+			if (!reloadScheduled) return;
 			try {
 				await requestVersionFromController();
 				return;
@@ -451,12 +462,13 @@ if (typeof window !== "undefined" && "serviceWorker" in navigator) {
 				fallbackAfterVersionFailure(
 					"Failed to confirm active service worker version after update",
 					err,
-					{ forceReload: true },
+					{ forceReload: reloadScheduled },
 				);
 			}
 		} catch (err) {
-			console.warn("Failed to trigger service worker update", err);
-			clearReloadState();
+			fallbackAfterVersionFailure("Failed to trigger service worker update", err, {
+				forceReload: reloadScheduled,
+			});
 		}
 	}
 	} catch (err) {

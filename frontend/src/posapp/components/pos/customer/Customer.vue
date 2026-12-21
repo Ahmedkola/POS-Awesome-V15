@@ -30,7 +30,7 @@
 				:virtual-scroll-item-height="48"
 			>
 				<!-- Edit icon (left) -->
-				<template v-if="!compact" #prepend-inner>
+				<template v-if="!compact && !compactActions" #prepend-inner>
 					<v-tooltip :text="__('Edit customer')" content-class="posa-theme-tooltip">
 						<template #activator="{ props }">
 							<v-icon
@@ -69,7 +69,7 @@
 
 				<!-- Add icon (right) -->
 				<template #append-inner>
-                    <v-menu v-if="compact" location="bottom end">
+                    <v-menu v-if="compact || compactActions" location="bottom end" content-class="pos-overlay">
                         <template #activator="{ props }">
                             <v-btn v-bind="props" icon="mdi-dots-vertical" size="x-small" variant="text" :aria-label="__('Customer actions')" @mousedown.prevent.stop @click.stop />
                         </template>
@@ -281,6 +281,7 @@ import { ensureCustomersReady } from "../../../modules/customers/customerLoading
 export default {
 	props: {
 		compact: Boolean,
+		compactActions: Boolean,
 		pos_profile: Object,
 	},
 	components: {

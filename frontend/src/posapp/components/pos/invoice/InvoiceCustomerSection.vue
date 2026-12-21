@@ -2,7 +2,7 @@
 	<v-row align="center" class="items px-3 py-2 invoice-customer-section" :class="{ 'invoice-customer-section--compact': compact }">
 		<v-col :cols="pos_profile.posa_allow_sales_order ? 9 : 12" class="pb-0 pr-0">
 			<!-- Customer selection component -->
-			<Customer ref="customerComponent" :compact="compact" />
+			<Customer ref="customerComponent" :compact="compact" :compact-actions="compactActions" />
 		</v-col>
 		<!-- Invoice Type Selection (Only shown if sales orders are allowed) -->
 		<v-col v-if="pos_profile.posa_allow_sales_order" cols="3" class="pb-4">
@@ -28,6 +28,7 @@ import Customer from "../customer/Customer.vue";
 
 defineProps({
 	compact: Boolean,
+	compactActions: Boolean,
 	pos_profile: {
 		type: Object,
 		required: true,

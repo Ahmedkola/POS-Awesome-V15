@@ -11,6 +11,7 @@ import SafeRefreshDialog from "../src/posapp/components/ui/SafeRefreshDialog.vue
 import {
 	requestSafeRefresh,
 	prepareSafeRefresh,
+	SafeRefreshSyncBusy,
 } from "../src/posapp/services/safeRefresh";
 const Box = defineComponent({
 	setup(_, { slots }) {
@@ -79,6 +80,25 @@ describe("ERP safe refresh confirmation", () => {
 		await wrapper.findAll("button")[1]!.trigger("click");
 		await flushPromises();
 		expect(prepareSafeRefresh).toHaveBeenCalledTimes(2);
+		expect(reload).toHaveBeenCalledOnce();
+	});
+	it("rechecks a busy sync automatically and still requires confirmation to reload", async () => {
+		vi.useFakeTimers();
+		vi.mocked(prepareSafeRefresh).mockRejectedValueOnce(
+			new SafeRefreshSyncBusy("Background data sync is running."),
+		);
+		const wrapper = mountDialog();
+		const reload = vi.fn();
+		requestSafeRefresh({ action: reload });
+		await flushPromises();
+		expect(wrapper.text()).toContain("Background data sync is running.");
+
+		await vi.advanceTimersByTimeAsync(3000);
+		await flushPromises();
+		expect(wrapper.text()).toContain("Pending invoices: 2");
+		expect(reload).not.toHaveBeenCalled();
+		await wrapper.findAll("button")[1]!.trigger("click");
+		await flushPromises();
 		expect(reload).toHaveBeenCalledOnce();
 	});
 	it("saves and rechecks before switching to Desk", async () => {

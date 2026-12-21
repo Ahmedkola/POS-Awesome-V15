@@ -1,5 +1,5 @@
 <template>
-	<v-row justify="center">
+	<div>
 		<v-dialog
 			v-model="isUpdateCustomerDialogOpen"
 			max-width="600px"
@@ -216,7 +216,7 @@
 				</v-card-actions>
 			</v-card>
 		</v-dialog>
-	</v-row>
+	</div>
 </template>
 
 <script>

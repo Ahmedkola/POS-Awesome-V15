@@ -484,7 +484,11 @@ export const useUpdateStore = defineStore("update", {
 			this.reloadAction = action;
 		},
 		reloadNow() {
-			if (typeof this.reloadAction !== "function" || this.reloading) {
+			if (this.reloading) {
+				return;
+			}
+			if (typeof this.reloadAction !== "function") {
+				if (hasBrowserContext) window.location.reload();
 				return;
 			}
 			this.reloading = true;

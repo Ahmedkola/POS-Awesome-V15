@@ -129,7 +129,14 @@ import {
 	resizedCardSpan,
 } from "../../../utils/invoiceCardLayout";
 
-const props = defineProps<{ user: string; profile: string; enabled: InvoiceCardId[]; compact?: boolean; inlineHeaders?: boolean }>();
+const props = defineProps<{
+	user: string;
+	profile: string;
+	enabled: InvoiceCardId[];
+	compact?: boolean;
+	inlineHeaders?: boolean;
+	wideCustomer?: boolean;
+}>();
 const __ = (text: string) => (window.__ ? window.__(text) : text);
 const editing = computed(() => workspaceCustomization.isEditing("cards"));
 const grid = ref<HTMLElement | null>(null);
@@ -266,6 +273,14 @@ function spanFor(card: InvoiceCardPreference): number {
 	if (typeof card.width === "number") return card.width;
 	if (surface.width.value > 0 && surface.width.value <= 720) return 12;
 	const headerCards = visibleCards.value.filter((entry) => entry.id !== "items");
+	if (
+		props.wideCustomer &&
+		headerCards.length === 2 &&
+		headerCards.some((entry) => entry.id === "customer") &&
+		headerCards.some((entry) => entry.id === "posting")
+	) {
+		return card.id === "customer" ? 7 : 5;
+	}
 	if (props.inlineHeaders && headerCards.length === 2 && headerCards.some((entry) => entry.id === "posting")) {
 		return card.id === "posting" ? 7 : 5;
 	}

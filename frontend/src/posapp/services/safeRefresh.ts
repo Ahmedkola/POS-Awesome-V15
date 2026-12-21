@@ -11,6 +11,8 @@ export interface RefreshRequest {
 	onCancel?: () => void;
 }
 
+export class SafeRefreshSyncBusy extends Error {}
+
 /** Only the mounted ERP dialog may accept a refresh request. Never bypass it. */
 export function requestSafeRefresh(request: RefreshRequest = {}) {
 	return !window.dispatchEvent(
@@ -35,7 +37,10 @@ export function flushCartForRefresh() {
 	return detail;
 }
 
-export async function prepareSafeRefresh(isBusy: () => boolean) {
+export async function prepareSafeRefresh(
+	isBusy: () => boolean,
+	isSyncRunning?: () => boolean,
+) {
 	if (isBusy())
 		throw new Error("Finish the current operation before refreshing.");
 	const cart = flushCartForRefresh();
@@ -50,6 +55,7 @@ export async function prepareSafeRefresh(isBusy: () => boolean) {
 	const { useSyncCoordinator } = await import(
 		"../../offline/sync/useSyncCoordinator"
 	);
+	const hasActiveSync = isSyncRunning ?? (() => useSyncCoordinator().hasActiveRuns());
 	await ensureOfflineQueueReady();
 	await flushPersistQueue();
 	const [writes, outbox, syncStates, pendingInvoices] = await Promise.all([
@@ -58,37 +64,33 @@ export async function prepareSafeRefresh(isBusy: () => boolean) {
 		db.table("sync_state").toArray(),
 		getPendingInvoiceRecoveryCount(),
 	]);
-	const activeLease = (row: any) => {
+	const activeLease = (row: any, resourceSnapshot = false) => {
 		if (row.status !== "syncing") return false;
-		const started = Date.parse(
-			row.last_attempt_at ||
-				row.lastAttemptAt ||
-				row.value?.lastAttemptAt ||
-				row.updated_at ||
-				"",
-		);
+		const started = [row.last_attempt_at, row.lastAttemptAt, row.value?.lastAttemptAt, row.updated_at]
+			.map((timestamp) => Date.parse(timestamp || ""))
+			.find(Number.isFinite);
 		// Match durable delivery's five-minute lease. A crashed, expired worker
 		// must not permanently prevent an offline terminal from refreshing.
-		return (
-			!Number.isFinite(started) || Date.now() - started < SYNCING_LEASE_MS
-		);
+		// Resource snapshots are progress metadata; legacy rows without a valid
+		// timestamp are not evidence of a live run. Keep delivery claims conservative.
+		return started === undefined ? !resourceSnapshot : Date.now() - started < SYNCING_LEASE_MS;
 	};
-	if (
-		isBusy() ||
-		useSyncCoordinator().hasActiveRuns() ||
-		writes.some(activeLease) ||
-		outbox.some(activeLease) ||
-		syncStates.some(activeLease)
-	)
-		throw new Error(
-			"A submission or sync is running. Wait for it to finish, then retry Safe Refresh.",
-		);
+	if (isBusy()) throw new Error("Finish the current operation before refreshing.");
+	if (writes.some((row) => activeLease(row)) || outbox.some((row) => activeLease(row))) {
+		throw new SafeRefreshSyncBusy("Transaction sync is running. Safe Refresh will check again automatically.");
+	}
+	if (hasActiveSync() || syncStates.some((row) => activeLease(row, true))) {
+		throw new SafeRefreshSyncBusy("Background data sync is running. Safe Refresh will check again automatically.");
+	}
 	const latestCart = flushCartForRefresh();
 	await flushPersistQueue();
-	if (isBusy() || useSyncCoordinator().hasActiveRuns())
+	if (isBusy())
 		throw new Error(
 			"A POS operation started during refresh checks. Wait and retry.",
 		);
+	if (hasActiveSync()) {
+		throw new SafeRefreshSyncBusy("Background data sync is running. Safe Refresh will check again automatically.");
+	}
 	return {
 		...getLocalRecoveryJournalCounts(),
 		hasCart: cart.hasCart || latestCart.hasCart,

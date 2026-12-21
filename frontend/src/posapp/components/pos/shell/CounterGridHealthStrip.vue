@@ -28,6 +28,7 @@
 			<v-icon :icon="item.icon" size="15" />
 			<span>{{ item.label }}</span>
 		</button>
+		<slot />
 		<span class="counter-grid-health__template">{{
 			layout === "retail" ? __("Retail") : layout === "classic" ? __("Classic") : __("Counter Grid")
 		}}</span>

@@ -7,6 +7,7 @@
 				'pos-main-container--counter-grid': counterGridActive,
 				'pos-main-container--retail': retailActive,
 				'pos-main-container--desktop': !counterGridActive && !useCompactPosSwitcher && !dialog,
+				'pos-main-container--classic-desktop': !counterGridActive && !retailActive && !useCompactPosSwitcher && !dialog,
 			},
 		]"
 		:style="[responsiveStyles, layoutStyleOverrides, rtlStyles]"
@@ -182,15 +183,19 @@
 				v-if="counterGridActive"
 				:warehouse="posProfile?.warehouse"
 				:price-list="posProfile?.selling_price_list"
-			/>
+			>
+				<PosShortcutStrip v-if="!dialog && !showBottomDock" inline :rate-editing-enabled="!!posProfile?.posa_allow_user_to_edit_rate" />
+			</CounterGridHealthStrip>
 		</v-row>
 		<CounterGridHealthStrip
 			v-if="!counterGridActive && !useCompactPosSwitcher && !dialog && posProfile?.name"
 			:layout="retailActive ? 'retail' : 'classic'"
 			:warehouse="posProfile.warehouse"
 			:price-list="posProfile.selling_price_list"
-		/>
-		<PosShortcutStrip v-if="!dialog && !showBottomDock" :rate-editing-enabled="!!posProfile?.posa_allow_user_to_edit_rate" />
+		>
+			<PosShortcutStrip v-if="!showBottomDock" inline :rate-editing-enabled="!!posProfile?.posa_allow_user_to_edit_rate" />
+		</CounterGridHealthStrip>
+		<PosShortcutStrip v-if="!dialog && !showBottomDock && !counterGridActive && (useCompactPosSwitcher || !posProfile?.name)" :rate-editing-enabled="!!posProfile?.posa_allow_user_to_edit_rate" />
 		<div v-if="showBottomDock" ref="mobileDock" class="mobile-pos-stack">
 			<div class="mobile-sale-dock">
 				<div class="mobile-sale-dock__copy">
@@ -1443,6 +1448,40 @@ export default {
 
 <style scoped>
 @media (min-width: 1100px) {
+	/* The desktop row gets the space left above the health and shortcut strips. */
+	.pos-main-container--classic-desktop > .dynamic-main-row {
+		align-items: stretch;
+		flex-wrap: nowrap;
+		overflow: hidden;
+	}
+
+	.pos-main-container--classic-desktop :is(.dynamic-col--selector, .dynamic-col--invoice) {
+		height: 100%;
+		min-height: 0;
+		overflow: hidden;
+	}
+
+	.pos-main-container--classic-desktop :deep(:is(.items-selector-shell, .invoice-shell)) {
+		display: flex;
+		flex: 1 1 0;
+		flex-direction: column;
+		min-height: 0;
+		overflow: hidden;
+	}
+
+	.pos-main-container--classic-desktop :deep(:is(.selection-card, .invoice-main-card)) {
+		flex: 1 1 0;
+		height: auto !important;
+		max-height: none !important;
+		min-height: 0;
+		margin-top: 0 !important;
+		resize: none !important;
+	}
+
+	.pos-main-container--classic-desktop :deep(.sticky-summary-card) {
+		position: static;
+	}
+
 	.dynamic-col--selector :deep(.items-selector-shell > .item-action-toolbar),
 	.dynamic-col--invoice :deep(.sticky-summary-card) {
 		flex: 0 0 auto;

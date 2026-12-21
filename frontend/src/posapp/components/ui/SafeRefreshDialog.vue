@@ -4,6 +4,7 @@
 			<v-card-title>{{ switchingToDesk ? __("Switch to Desk") : __("Safe Refresh") }}</v-card-title>
 			<v-card-text>
 				<v-alert v-if="error" type="error" variant="tonal">{{ error }}</v-alert>
+				<v-alert v-if="waitingForSync" type="info" variant="tonal" role="status">{{ waitingForSync }}</v-alert>
 				<v-alert v-if="navigationNotice" type="info" variant="tonal" role="status">{{
 					navigationNotice
 				}}</v-alert>
@@ -44,7 +45,7 @@
 					:disabled="checking || running"
 					@click="confirmRefresh"
 					>{{
-						error
+						error || waitingForSync
 							? __("Retry checks")
 							: switchingToDesk
 								? __("Switch to Desk")
@@ -66,8 +67,10 @@ import {
 	SAFE_REFRESH_REQUEST,
 	requestSafeRefresh,
 	prepareSafeRefresh,
+	SafeRefreshSyncBusy,
 	type RefreshRequest,
 } from "../../services/safeRefresh";
+const props = defineProps<{ isSyncRunning?: () => boolean }>();
 const __ = window.__ || ((text: string) => text);
 const ui = useUIStore(),
 	update = useUpdateStore();
@@ -75,6 +78,7 @@ const visible = ref(false),
 	checking = ref(false),
 	running = ref(false),
 	error = ref(""),
+	waitingForSync = ref(""),
 	navigationNotice = ref("");
 const summary = ref<Awaited<ReturnType<typeof prepareSafeRefresh>> | null>(null);
 const switchingToDesk = ref(false);
@@ -83,6 +87,7 @@ let generation = 0;
 let leaving = false;
 let actionPending = false;
 let navigationTimer: ReturnType<typeof setTimeout> | undefined;
+let syncCheckTimer: ReturnType<typeof setTimeout> | undefined;
 function allowRetryIfNavigationStops(message: string) {
 	if (leaving) return;
 	clearTimeout(navigationTimer);
@@ -102,20 +107,36 @@ const busy = () =>
 function cancel() {
 	generation++;
 	clearTimeout(navigationTimer);
+	clearTimeout(syncCheckTimer);
+	checking.value = false;
 	visible.value = false;
 	request.onCancel?.();
 }
 async function check() {
 	const run = generation;
+	clearTimeout(syncCheckTimer);
 	checking.value = true;
 	error.value = "";
 	navigationNotice.value = "";
 	summary.value = null;
 	try {
-		const result = await prepareSafeRefresh(busy);
-		if (run === generation) summary.value = result;
+		const result = await prepareSafeRefresh(busy, props.isSyncRunning);
+		if (run === generation) {
+			waitingForSync.value = "";
+			summary.value = result;
+		}
 	} catch (reason: any) {
-		if (run === generation) error.value = reason?.message || String(reason);
+		if (run === generation) {
+			if (reason instanceof SafeRefreshSyncBusy) {
+				waitingForSync.value = __(reason.message);
+				syncCheckTimer = setTimeout(() => {
+					if (run === generation && visible.value) void check();
+				}, 3000);
+			} else {
+				waitingForSync.value = "";
+				error.value = reason?.message || String(reason);
+			}
+		}
 	} finally {
 		if (run === generation) checking.value = false;
 	}
@@ -123,7 +144,7 @@ async function check() {
 async function confirmRefresh() {
 	if (checking.value || running.value) return;
 	const run = generation;
-	const retry = Boolean(error.value);
+	const retry = Boolean(error.value || waitingForSync.value);
 	await check(); // Recheck at action time; work may have changed while reviewing.
 	if (!summary.value || retry || run !== generation || !visible.value) return;
 	running.value = true;
@@ -150,6 +171,7 @@ function open(event: Event) {
 	if (visible.value) return;
 	request = (event as CustomEvent<RefreshRequest>).detail || {};
 	switchingToDesk.value = request.destination === "desk";
+	waitingForSync.value = "";
 	generation++;
 	leaving = false;
 	visible.value = true;
@@ -189,6 +211,7 @@ onMounted(() => {
 onUnmounted(() => {
 	generation++;
 	clearTimeout(navigationTimer);
+	clearTimeout(syncCheckTimer);
 	window.removeEventListener(SAFE_REFRESH_REQUEST, open);
 	window.removeEventListener("pagehide", onPageHide);
 	window.removeEventListener("keydown", shortcut, true);

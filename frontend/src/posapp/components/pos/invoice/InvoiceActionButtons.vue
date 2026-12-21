@@ -213,7 +213,7 @@
 				data-testid="invoice-action-management"
 				:loading="invoiceManagementLoading"
 			>
-				{{ __("Invoice Mgmt") }}
+				{{ __("Invoices") }}
 			</v-btn>
 		</template>
 		<template #cancel-sale>
@@ -380,6 +380,7 @@ const actionLabels = {
 const enabledButtons = computed(() =>
 	buttonDefaults.value
 		.filter(({ key }) => {
+			if (key === "management") return isCounterGrid.value || isRetail.value;
 			if (key === "more") return showMoreActions.value;
 			if (key === "returns") return props.pos_profile.posa_allow_return == 1;
 			if (key === "select-order") return props.pos_profile.custom_allow_select_sales_order == 1;
