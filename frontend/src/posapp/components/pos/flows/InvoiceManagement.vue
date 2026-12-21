@@ -153,12 +153,13 @@
 									class="history-repair-toggle"
 									:color="historyShowRepairCandidatesOnly ? 'warning' : undefined"
 									:variant="historyShowRepairCandidatesOnly ? 'flat' : 'outlined'"
+									:aria-pressed="historyShowRepairCandidatesOnly"
 									prepend-icon="mdi-wrench-check-outline"
 									@click="
 										historyShowRepairCandidatesOnly = !historyShowRepairCandidatesOnly
 									"
 								>
-									{{ __("Show Repair Candidates") }}
+									<span class="history-repair-toggle__label">{{ __("Show Repair Candidates") }}</span>
 									<v-chip
 										v-if="!usesInvoicePages('history')"
 										size="x-small"
@@ -4302,8 +4303,22 @@ export default {
 }
 
 .history-repair-toggle {
-	min-height: 40px;
-	justify-content: space-between;
+	width: 100%;
+	min-width: 0;
+	min-height: var(--pos-control-height);
+	height: auto;
+	padding-block: var(--pos-space-2);
+	letter-spacing: normal;
+	text-transform: none;
+}
+
+.history-repair-toggle :deep(.v-btn__content) {
+	min-width: 0;
+}
+
+.history-repair-toggle__label {
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 
 .summary-tile__label {
