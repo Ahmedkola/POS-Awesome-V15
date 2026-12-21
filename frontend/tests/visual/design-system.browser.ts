@@ -37,8 +37,11 @@ for (const theme of ["light", "dark"]) {
 			await input.focus();
 			await expect(input).toBeFocused();
 			await expect(
-				page.locator('[data-test="amount"] .v-field'),
-			).toHaveCSS("box-shadow", /rgba?\(/);
+				page.locator('[data-test="amount"] .v-field__outline'),
+			).toHaveCSS(
+				"color",
+				theme === "dark" ? "rgb(117, 214, 208)" : "rgb(11, 122, 117)",
+			);
 			await expect(input).toHaveCSS("text-align", "end");
 			await expect(page.getByLabel("Unavailable")).toBeDisabled();
 			await expect(
