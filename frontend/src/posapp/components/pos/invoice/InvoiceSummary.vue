@@ -1083,6 +1083,24 @@ defineExpose({
 	margin: 0;
 }
 
+.classic-summary-card {
+	--pos-control-height: var(--pos-control-height-compact);
+	padding-block: 2px !important;
+}
+
+.classic-summary-card :deep(.workspace-buttons) {
+	--workspace-layout-gap: 4px;
+	gap: 4px;
+}
+
+.classic-summary-card .summary-hero {
+	gap: 4px;
+}
+
+.classic-summary-card :deep(.v-field__input) {
+	min-height: var(--pos-control-height);
+}
+
 .classic-summary-card :is(.invoice-summary-main, .invoice-summary-actions) {
 	width: 100%;
 	max-width: none;
@@ -1090,7 +1108,7 @@ defineExpose({
 }
 
 .classic-summary-card .summary-hero {
-	padding: var(--pos-space-2) var(--pos-space-3);
+	padding: 2px var(--pos-space-3);
 	background: var(--pos-surface-muted);
 }
 
