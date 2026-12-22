@@ -66,14 +66,38 @@ describe("useItemAddition new line behavior", () => {
 
 		const first = createItem();
 		await api.prepareItemForCart(first, 1, context);
-		await api.addItem(first, context);
+		const added = await api.addItem(first, context);
 
 		const second = createItem();
 		await api.prepareItemForCart(second, 1, context);
-		await api.addItem(second, context);
+		const merged = await api.addItem(second, context);
 
 		expect(context.items).toHaveLength(1);
 		expect(context.items[0].qty).toBe(2);
+		expect(added).toBe(context.items[0]);
+		expect(merged).toBe(context.items[0]);
+	});
+
+	it("rejects a repeated scan beyond available stock and still accepts the next item", async () => {
+		const api = useItemAddition();
+		const context = createContext(false);
+		Object.assign(context.pos_profile, {
+			posa_block_sale_beyond_available_qty: 1,
+		});
+		const item = { ...createItem(), actual_qty: 1 };
+		const added = await api.addItem({ ...item }, context);
+		const rejected = await api.addItem({ ...item }, context);
+		const next = await api.addItem(
+			{ ...item, item_code: "NEXT-ITEM" },
+			context,
+		);
+		expect(added).toBeTruthy();
+		expect(rejected).toBeFalsy();
+		expect(next).toBeTruthy();
+		expect(
+			context.items.find((line) => line.item_code === "ITEM-001")?.qty,
+		).toBe(1);
+		expect(context.items).toHaveLength(2);
 	});
 
 	it("uses the selector quantity even when the catalog row carries a stale qty", async () => {

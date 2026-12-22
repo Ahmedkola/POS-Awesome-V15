@@ -1,4 +1,4 @@
-import { ref, nextTick, onMounted, onUnmounted } from "vue";
+import { ref, onMounted, onUnmounted } from "vue";
 import { useToastStore } from "../../../stores/toastStore";
 import {
 	normalizeScaleBarcodeSettings,
@@ -11,11 +11,7 @@ import {
 	isLikelyKeyboardScan,
 	isSearchFieldPrimedForScan,
 } from "../../../utils/keyboardScan.js";
-import {
-	perfMarkStart,
-	perfMarkEnd,
-	scheduleFrame,
-} from "../../../utils/perf.js";
+import { perfMarkStart, perfMarkEnd } from "../../../utils/perf.js";
 import { classifyClipboardScanText } from "./scannerInput/clipboardScan";
 
 declare const frappe: any;
@@ -69,9 +65,10 @@ export function useScannerInput(options: ScannerInputOptions = {}) {
 
 	const searchFromScanner = ref(false);
 	const scanAudioContext = ref<AudioContext | null>(null);
-	const scanDebounceId = ref<any>(null);
-	const scanQueuedCode = ref("");
-	const activeScanCodes = new Set<string>();
+	const scanQueue: string[] = [];
+	let processingQueue = false;
+	let disposed = false;
+	let ownsDocumentScanner = false;
 
 	// Keyboard Scan Detection State
 	const keyboardScanBuffer = ref("");
@@ -144,12 +141,19 @@ export function useScannerInput(options: ScannerInputOptions = {}) {
 			options.message || __("Unable to add scanned item.");
 		scanErrorCode.value = options.code || "";
 		scanErrorDetails.value = options.details || "";
-		if (options.code) pendingScanCode.value = options.code;
 
 		awaitingScanResult.value = false;
 		searchFromScanner.value = false;
-		scanErrorDialog.value = true;
-		scannerLocked.value = true;
+		// A rejected scan must not capture focus or block the next barcode.
+		scanErrorDialog.value = false;
+		scannerLocked.value = false;
+		toastStore.show({
+			title: scanErrorMessage.value,
+			detail: [scanErrorCode.value, scanErrorDetails.value]
+				.filter(Boolean)
+				.join(" — "),
+			color: "error",
+		});
 
 		playScanTone("error");
 
@@ -197,12 +201,14 @@ export function useScannerInput(options: ScannerInputOptions = {}) {
 			// Assuming onScan is globally loaded script
 			if (typeof onScan !== "undefined") {
 				onScan.attachTo(document, {
-					suffixKeyCodes: [],
-					keyCodeMapper: function (oEvent: KeyboardEvent) {
-						oEvent.stopImmediatePropagation();
-						oEvent.preventDefault();
-						return onScan.decodeKeyEvent(oEvent);
-					},
+					suffixKeyCodes: [13],
+					// The search field owns its keys, Enter and idle fallback.
+					// Do not detect the same physical scan again at document level.
+					onKeyDetect: (_key: number, event: KeyboardEvent) =>
+						!event.defaultPrevented &&
+						!(event.target as Element)?.closest?.(
+							'[data-pos-keyboard-target="item-search"]',
+						),
 					onScan: function (sCode: string) {
 						if (scannerLocked.value) {
 							playScanTone("error");
@@ -212,25 +218,14 @@ export function useScannerInput(options: ScannerInputOptions = {}) {
 					},
 				});
 				(document as any)._scannerAttached = true;
+				ownsDocumentScanner = true;
 			}
 		} catch (error: any) {
 			console.warn("Scanner initialization error:", error.message);
 		}
 	};
 
-	const triggerOnScan = (sCode: string) => {
-		if (scannerLocked.value) {
-			playScanTone("error");
-			return;
-		}
-		searchFromScanner.value = true;
-		if (setSearchInputHandler.value) setSearchInputHandler.value(sCode);
-		pendingScanCode.value = sCode;
-
-		nextTick(() => {
-			onBarcodeScanned(sCode);
-		});
-	};
+	const triggerOnScan = (code: string) => onBarcodeScanned(code);
 
 	// --- Scale Barcode Settings ---
 	const updateScaleBarcodeSettings = (settings: any) => {
@@ -269,81 +264,65 @@ export function useScannerInput(options: ScannerInputOptions = {}) {
 	};
 
 	// --- Main Scan Handler ---
-	const onBarcodeScanned = (scannedCode: string) => {
-		resetKeyboardScanDetection();
-		const normalizedCode = String(scannedCode || "").trim();
-		if (!normalizedCode) return;
-		if (
-			scanQueuedCode.value === normalizedCode ||
-			activeScanCodes.has(normalizedCode)
-		) {
-			return;
-		}
-
-		if (scannerLocked.value) {
-			playScanTone("error");
-			if (typeof frappe !== "undefined" && frappe.show_alert) {
-				frappe.show_alert(
-					{
-						message: __(
-							"Acknowledge the error to resume scanning.",
-						),
-						indicator: "red",
-					},
-					3,
-				);
-			}
-			return;
-		}
-
-		const runScanPipeline = async (code: string) => {
-			const mark = perfMarkStart("pos:scan-handler");
-			try {
-				console.log("Barcode scanned:", code);
+	const drainScanQueue = async () => {
+		if (processingQueue || disposed) return;
+		processingQueue = true;
+		try {
+			while (scanQueue.length && !disposed) {
+				const code = scanQueue.shift()!;
+				const mark = perfMarkStart("pos:scan-handler");
 				pendingScanCode.value = code;
 				searchFromScanner.value = true;
-
-				// Show feedback
-				if (toastStore) {
-					toastStore.show({
-						title: __("Scanning for: {0}", [code]),
-						summary: __("Scanning items"),
-						detail: code,
-						color: "info",
-						timeout: 2000,
-						key: "scanner-progress",
-					});
+				awaitingScanResult.value = true;
+				try {
+					await onScanHandler.value?.(code);
+				} catch (error) {
+					handleScanPipelineError(error, code);
+				} finally {
+					pendingScanCode.value = "";
+					searchFromScanner.value = false;
+					awaitingScanResult.value = false;
+					perfMarkEnd("pos:scan-handler", mark);
 				}
-
-				if (onScanHandler.value) {
-					await (onScanHandler.value as any)(code);
-				}
-			} catch (error) {
-				handleScanPipelineError(error, code);
-			} finally {
-				activeScanCodes.delete(code);
-				perfMarkEnd("pos:scan-handler", mark);
 			}
-		};
+		} finally {
+			processingQueue = false;
+		}
+	};
 
-		if (scanDebounceId.value) clearTimeout(scanDebounceId.value);
-		scanQueuedCode.value = normalizedCode;
+	const onBarcodeScanned = (scannedCode: string) => {
+		resetKeyboardScanDetection();
+		const code = String(scannedCode || "").trim();
+		if (!code || disposed) return;
+		// Every completed scan is a transaction, including repeated barcodes.
+		scanQueue.push(code);
+		// Release the field immediately; asynchronous completion must never clear
+		// the next barcode or a manually typed query.
+		clearSearchHandler.value?.();
+		focusSearchHandler.value?.();
+		void drainScanQueue();
+	};
 
-		scanDebounceId.value = setTimeout(() => {
-			scanDebounceId.value = null;
-			const code = scanQueuedCode.value || normalizedCode;
-			scanQueuedCode.value = "";
-			activeScanCodes.add(code);
-
-			scheduleFrame(() => {
-				const maybePromise = runScanPipeline(code);
-				if (maybePromise && typeof maybePromise.catch === "function") {
-					maybePromise.catch((e: any) =>
-						handleScanPipelineError(e, code),
-					);
-				}
-			});
-		}, 12);
+	const handleSearchEnter = (
+		event: KeyboardEvent | undefined,
+		code: string,
+		exactMatch = false,
+	) => {
+		if (event?.shiftKey || event?.isComposing || event?.repeat)
+			return false;
+		const duration = getScanTimestamp() - keyboardScanStartTime.value;
+		const rapidScan =
+			keyboardScanBuffer.value === code &&
+			code.length >= 6 &&
+			keyboardScanStartTime.value >= 0 &&
+			duration <= keyboardScanMaxDuration &&
+			duration / code.length <= keyboardScanMaxInterval;
+		if (!code || (!exactMatch && !/^\d{12,}$/.test(code) && !rapidScan))
+			return false;
+		event?.preventDefault?.();
+		event?.stopPropagation?.();
+		onBarcodeScanned(code);
+		return true;
 	};
 
 	// --- Keyboard Scan Detection ---
@@ -370,9 +349,10 @@ export function useScannerInput(options: ScannerInputOptions = {}) {
 			""
 		).trim();
 		const now = getScanTimestamp();
-		const duration = keyboardScanStartTime.value >= 0
-			? now - keyboardScanStartTime.value
-			: 0;
+		const duration =
+			keyboardScanStartTime.value >= 0
+				? now - keyboardScanStartTime.value
+				: 0;
 
 		if (
 			isLikelyKeyboardScan({
@@ -407,8 +387,8 @@ export function useScannerInput(options: ScannerInputOptions = {}) {
 			return false;
 		}
 
-		// Only digits usually start a barcode scan in this context, but we can be broader
-		if (!/^\d$/.test(key)) {
+		// Track printable keys without preventing normal search-field input.
+		if (key.length !== 1 || /\s/.test(key)) {
 			resetKeyboardScanDetection();
 			return false;
 		}
@@ -416,7 +396,7 @@ export function useScannerInput(options: ScannerInputOptions = {}) {
 		const currentVal = getSearchInputHandler.value
 			? (getSearchInputHandler.value as any)()
 			: "";
-		if (!isSearchFieldPrimedForScan(currentVal)) {
+		if (currentVal && !keyboardScanBuffer.value) {
 			resetKeyboardScanDetection();
 			return false;
 		}
@@ -463,11 +443,6 @@ export function useScannerInput(options: ScannerInputOptions = {}) {
 			return false;
 		}
 
-		if (!isSearchFieldPrimedForScan(currentValue)) {
-			resetKeyboardScanDetection();
-			return false;
-		}
-
 		const now = getScanTimestamp();
 		const previousValue = keyboardScanPendingValue.value || "";
 		const isAppend =
@@ -487,19 +462,25 @@ export function useScannerInput(options: ScannerInputOptions = {}) {
 			clearTimeout(keyboardScanTimer.value);
 		}
 
-		if (currentValue.length < keyboardScanMinLength) {
+		// Track all printable input for Enter-terminated scans, including the
+		// first character injected by type-to-search. Only numeric input uses
+		// the legacy idle fallback; ordinary text still waits for Enter.
+		if (
+			!isSearchFieldPrimedForScan(currentValue) ||
+			currentValue.length < keyboardScanMinLength
+		) {
 			keyboardScanTimer.value = null;
 			return false;
 		}
 
 		keyboardScanTimer.value = setTimeout(() => {
-			const latestValue = (
-				getSearchInputHandler.value
+			const latestValue =
+				(getSearchInputHandler.value
 					? (getSearchInputHandler.value as any)()
 					: currentValue
-			)
-				?.toString?.()
-				?.trim?.() || "";
+				)
+					?.toString?.()
+					?.trim?.() || "";
 
 			if (!latestValue || latestValue !== currentValue) {
 				return;
@@ -528,12 +509,7 @@ export function useScannerInput(options: ScannerInputOptions = {}) {
 		}
 
 		if (pasteScan.shouldScan) {
-			if (setSearchInputHandler.value)
-				(setSearchInputHandler.value as any)(pasteScan.sanitizedText);
-
-			nextTick(() => {
-				onBarcodeScanned(pasteScan.sanitizedText);
-			});
+			onBarcodeScanned(pasteScan.sanitizedText);
 		}
 	};
 
@@ -543,10 +519,14 @@ export function useScannerInput(options: ScannerInputOptions = {}) {
 	});
 
 	onUnmounted(() => {
+		disposed = true;
+		scanQueue.length = 0;
+		resetKeyboardScanDetection();
 		if (scanAudioContext.value) {
 			scanAudioContext.value.close().catch(() => {});
 		}
 		if (
+			ownsDocumentScanner &&
 			(document as any)._scannerAttached &&
 			typeof onScan !== "undefined"
 		) {
@@ -580,6 +560,7 @@ export function useScannerInput(options: ScannerInputOptions = {}) {
 		triggerOnScan,
 		ensureScaleBarcodeSettings,
 		updateScaleBarcodeSettings,
+		handleSearchEnter,
 		handleSearchKeydown,
 		handleSearchInput,
 		handleSearchPaste,

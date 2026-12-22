@@ -107,6 +107,9 @@ Rules:
 - Cart should survive offline/online transitions safely.
 - Large carts must remain performant.
 - Cart defaults must respect POS Profile configuration.
+- Completed barcode scans are queued in order, including repeated barcodes. Search Enter and the document detector must not dispatch the same physical scan twice.
+- Scan acceptance releases the search field immediately; asynchronous completion must never clear a later scan or steal focus for quantity editing. Manual additions retain the POS Profile focus preference.
+- Stock rejection uses nonmodal scan feedback and leaves the next scan ready. Success feedback requires a confirmed cart insertion; exact scan resolution must never select a fuzzy search result.
 
 ---
 

@@ -13,6 +13,7 @@ import {
 	emptyScanAssignment,
 	type ScanAssignment,
 } from "./scanProcessor/scanAssignment";
+import { isExactScanMatch } from "./useBarcodeIndexing";
 import { toCompanyCurrency } from "../../../utils/erpnextCurrency";
 // @ts-ignore
 import placeholderImage from "../../../components/pos/placeholder-image.png";
@@ -30,7 +31,7 @@ export interface ScanProcessorContext {
 		update_items_details: (_items: any[]) => Promise<void>;
 	};
 	itemAddition: {
-		addItem: (_item: any, _options?: any) => Promise<void>;
+		addItem: (_item: any, _options?: any) => Promise<unknown>;
 	};
 	barcodeIndex: {
 		ensureBarcodeIndex: () => any;
@@ -61,14 +62,12 @@ export interface ScanProcessorContext {
 	ratePrecision: (_val: any) => number;
 	customer: Ref<any>;
 	onItemAdded?: () => void;
-	onItemNotFound?: (_code: string) => void;
 	stock_settings: Ref<any>;
 	selected_currency?: Ref<string>;
 	conversion_rate?: Ref<number> | ComputedRef<number>;
 	// Callback for search focus or clear
 	get_search?: (_code: string) => string;
 	get_item_qty?: (_code: string) => string;
-	search_from_scanner_ref?: Ref<boolean>;
 }
 
 /**
@@ -104,7 +103,6 @@ export function useScanProcessor(context: ScanProcessorContext) {
 	// const uiStore = useUIStore();
 
 	const awaitingScanResult = ref(false);
-	const pendingScanCode = ref("");
 	const logScanFlow = (step: string, payload?: any) => {
 		console.debug(`[POS ScanFlow] ${step}`, payload || {});
 	};
@@ -126,15 +124,7 @@ export function useScanProcessor(context: ScanProcessorContext) {
 		code: string;
 		details: string;
 	}) => {
-		if (scannerInput.scanErrorDialog) {
-			scannerInput.scanErrorDialog.value = true;
-			scannerInput.scanErrorMessage.value = error.message;
-			scannerInput.scanErrorCode.value = error.code;
-			scannerInput.scanErrorDetails.value = error.details;
-			if (typeof scannerInput.playScanTone === "function") {
-				scannerInput.playScanTone("error");
-			}
-		}
+		scannerInput.showScanError(error);
 	};
 
 	const showMultipleItemsDialog = (itemsList: any[], scannedCode: string) => {
@@ -363,11 +353,16 @@ export function useScanProcessor(context: ScanProcessorContext) {
 		awaitingScanResult.value = true;
 
 		try {
-			// FIXED: Use itemAddition.addItem instead of context.add_item_wrapper
-			await itemAddition.addItem(newItem, {
+			// The shared cart flow owns validation, pricing, UOM and insertion.
+			const addedLine = await itemAddition.addItem(newItem, {
 				suppressNegativeWarning: true,
 				skipNotification: true,
+				postAddFocus: "search",
 			});
+			if (!addedLine) {
+				scannerInput.playScanTone?.("error");
+				return;
+			}
 			logScanFlow("Item added from scanner", {
 				item_code: newItem.item_code,
 				qty: requestedQty,
@@ -377,13 +372,6 @@ export function useScanProcessor(context: ScanProcessorContext) {
 			if (typeof scannerInput.playScanTone === "function") {
 				scannerInput.playScanTone("success");
 			}
-			if (scannerInput.scannerLocked)
-				scannerInput.scannerLocked.value = false;
-
-			if (context.search_from_scanner_ref) {
-				context.search_from_scanner_ref.value = false;
-			}
-			pendingScanCode.value = "";
 
 			// Show success message
 			const itemName =
@@ -417,7 +405,7 @@ export function useScanProcessor(context: ScanProcessorContext) {
 				);
 			}
 
-			// Clear search after successful addition and refocus input via context callback
+			// Input cleanup belongs to scan acceptance, never asynchronous completion.
 			if (context.onItemAdded) context.onItemAdded();
 		} finally {
 			awaitingScanResult.value = false;
@@ -427,7 +415,6 @@ export function useScanProcessor(context: ScanProcessorContext) {
 	const processScannedItem = async (scannedCode: string) => {
 		const mark = perfMarkStart("pos:scan-process");
 		logScanFlow("Start processing scan", { scannedCode });
-		pendingScanCode.value = scannedCode;
 		if (typeof scannerInput.ensureScaleBarcodeSettings === "function") {
 			await scannerInput.ensureScaleBarcodeSettings();
 		}
@@ -500,32 +487,12 @@ export function useScanProcessor(context: ScanProcessorContext) {
 		// Use barcodeIndex composable methods if available, else local logic
 		let foundItem = barcodeIndex.lookupItemByBarcode(searchCode);
 
-		if (!foundItem && (!index || index.size === 0)) {
-			// Index not populated yet, build it and fall back to a direct scan once
-			barcodeIndex.replaceBarcodeIndex(items.value);
-			foundItem = items.value.find((item) => {
-				const barcodeMatch =
-					item.barcode === searchCode ||
-					(Array.isArray(item.item_barcode) &&
-						item.item_barcode.some(
-							(b: any) => b.barcode === searchCode,
-						)) ||
-					(Array.isArray(item.barcodes) &&
-						item.barcodes.some(
-							(bc: any) => String(bc) === searchCode,
-						)) ||
-					(Array.isArray(item.serial_no_data) &&
-						item.serial_no_data.some(
-							(sn: any) =>
-								String(sn?.serial_no || "") === searchCode,
-						)) ||
-					(Array.isArray(item.batch_no_data) &&
-						item.batch_no_data.some(
-							(bn: any) =>
-								String(bn?.batch_no || "") === searchCode,
-						));
-				return barcodeMatch || item.item_code === searchCode;
-			});
+		if (!foundItem) {
+			if (!index || index.size === 0)
+				barcodeIndex.replaceBarcodeIndex(items.value);
+			foundItem = items.value.find((item) =>
+				isExactScanMatch(item, searchCode),
+			);
 		}
 		logScanFlow("Parsed scan code", {
 			scannedCode,
@@ -636,7 +603,10 @@ export function useScanProcessor(context: ScanProcessorContext) {
 				});
 
 				if (res && res.message && res.message.length > 0) {
-					newItem = res.message[0];
+					newItem =
+						res.message.find((candidate: any) =>
+							isExactScanMatch(candidate, searchCode),
+						) || null;
 				}
 			}
 
@@ -679,7 +649,6 @@ export function useScanProcessor(context: ScanProcessorContext) {
 			}
 
 			// Report Not Found
-			if (context.onItemNotFound) context.onItemNotFound(scannedCode);
 
 			showScanError({
 				message: `${__("Item not found")}: ${scannedCode}`,
@@ -691,7 +660,6 @@ export function useScanProcessor(context: ScanProcessorContext) {
 			return;
 		} catch (e: any) {
 			console.error("Error fetching item from barcode:", e);
-			if (context.onItemNotFound) context.onItemNotFound(scannedCode);
 
 			showScanError({
 				message: `${__("Item not found")}: ${scannedCode}`,

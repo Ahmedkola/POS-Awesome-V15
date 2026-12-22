@@ -37,7 +37,7 @@ const makeContext = (
 		allowNegativeStock?: boolean;
 	} = {},
 ) => {
-	const addItem = vi.fn(async () => {});
+	const addItem = vi.fn(async (item: any) => item);
 
 	return {
 		items: ref<any[]>([]),
@@ -65,6 +65,7 @@ const makeContext = (
 			resetBarcodeIndex: vi.fn(),
 		},
 		scannerInput: {
+			showScanError: vi.fn(),
 			ensureScaleBarcodeSettings: vi.fn(async () => {}),
 			updateScaleBarcodeSettings: vi.fn(),
 			getScaleBarcodePrefix: vi.fn(() => ""),
@@ -105,7 +106,10 @@ describe("useScanProcessor serial scan handling", () => {
 		(globalThis as any).__ = (text: string) => text;
 		(globalThis as any).frappe = {
 			call: vi.fn(async ({ method }: { method: string }) => {
-				if (method === "posawesome.posawesome.api.items.parse_scale_barcode") {
+				if (
+					method ===
+					"posawesome.posawesome.api.items.parse_scale_barcode"
+				) {
 					return { message: null };
 				}
 				return { message: null };
@@ -149,7 +153,10 @@ describe("useScanProcessor serial scan handling", () => {
 
 		(globalThis as any).frappe.call = vi.fn(
 			async ({ method, args }: { method: string; args: any }) => {
-				if (method === "posawesome.posawesome.api.items.parse_scale_barcode") {
+				if (
+					method ===
+					"posawesome.posawesome.api.items.parse_scale_barcode"
+				) {
 					return { message: null };
 				}
 				if (
@@ -197,25 +204,33 @@ describe("useScanProcessor serial scan handling", () => {
 		expect(addedItem.to_set_serial_no).toBe("SER-SERVER-002");
 	});
 
-	it("blocks scanned items with insufficient stock for invoice flow", async () => {
-		const ctx = makeContext({
-			deferStockValidationToPayment: false,
-			allowNegativeStock: false,
-		});
-		const { addScannedItemToInvoice } = useScanProcessor(ctx as any);
+	it.each([0, 0.5])(
+		"blocks scanned items with %s available for invoice flow",
+		async (available) => {
+			const ctx = makeContext({
+				deferStockValidationToPayment: false,
+				allowNegativeStock: false,
+			});
+			const { addScannedItemToInvoice } = useScanProcessor(ctx as any);
 
-		await addScannedItemToInvoice(
-			createScannableItem({ available_qty: 0, actual_qty: 0 }),
-			"ITEM-SCAN",
-		);
+			await addScannedItemToInvoice(
+				createScannableItem({
+					available_qty: available,
+					actual_qty: available,
+				}),
+				"ITEM-SCAN",
+			);
 
-		expect(ctx.itemAddition.addItem).not.toHaveBeenCalled();
-		expect(ctx.scannerInput.scanErrorDialog.value).toBe(true);
-		expect(ctx.scannerInput.scanErrorCode.value).toBe("ITEM-SCAN");
-		expect(ctx.scannerInput.scanErrorDetails.value).toContain(
-			"Adjust the quantity",
-		);
-	});
+			expect(ctx.itemAddition.addItem).not.toHaveBeenCalled();
+			expect(ctx.scannerInput.showScanError).toHaveBeenCalledWith(
+				expect.objectContaining({
+					code: "ITEM-SCAN",
+					details: expect.stringContaining("Adjust the quantity"),
+				}),
+			);
+			expect(ctx.scannerInput.scanErrorDialog.value).toBe(false);
+		},
+	);
 
 	it("allows scanned items with insufficient stock for order flow when stock validation is deferred", async () => {
 		const ctx = makeContext({ deferStockValidationToPayment: true });
@@ -243,6 +258,71 @@ describe("useScanProcessor serial scan handling", () => {
 		expect(ctx.scannerInput.scanErrorDialog.value).toBe(false);
 	});
 
+	it("does not announce success when the final cumulative stock gate rejects insertion", async () => {
+		const ctx = makeContext();
+		ctx.addItem.mockResolvedValueOnce(null);
+		const onItemAdded = vi.fn();
+		await useScanProcessor({
+			...ctx,
+			onItemAdded,
+		} as any).addScannedItemToInvoice(createScannableItem(), "ITEM-SCAN");
+		expect(ctx.scannerInput.playScanTone).not.toHaveBeenCalledWith(
+			"success",
+		);
+		expect(onItemAdded).not.toHaveBeenCalled();
+		expect(ctx.addItem).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({ postAddFocus: "search" }),
+		);
+	});
+
+	it("selects the exact server match instead of the first fuzzy result", async () => {
+		const ctx = makeContext();
+		(globalThis as any).frappe.call = vi.fn(async ({ method }: any) => ({
+			message: method.endsWith(".get_items")
+				? [
+						createScannableItem({
+							item_code: "WRONG",
+							barcode: "PREFIX-TARGET",
+						}),
+						createScannableItem({
+							item_code: "RIGHT",
+							barcode: "TARGET",
+						}),
+					]
+				: null,
+		}));
+		await useScanProcessor(ctx as any).processScannedItem("TARGET");
+		expect(ctx.addItem.mock.calls[0][0].item_code).toBe("RIGHT");
+	});
+
+	it("rejects fuzzy-only server results", async () => {
+		const ctx = makeContext();
+		(globalThis as any).frappe.call = vi.fn(async ({ method }: any) => ({
+			message: method.endsWith(".get_items")
+				? [createScannableItem({ barcode: "PREFIX-TARGET" })]
+				: null,
+		}));
+		await useScanProcessor(ctx as any).processScannedItem("TARGET");
+		expect(ctx.addItem).not.toHaveBeenCalled();
+		expect(ctx.scannerInput.showScanError).toHaveBeenCalled();
+	});
+
+	it("finds a cached barcode even when the populated index lacks it", async () => {
+		const ctx = makeContext();
+		ctx.items.value = [createScannableItem({ barcode: "CACHED" })];
+		ctx.barcodeIndex.ensureBarcodeIndex.mockReturnValue(
+			new Map([["OTHER", {}]]),
+		);
+		await useScanProcessor(ctx as any).processScannedItem("CACHED");
+		expect(ctx.addItem).toHaveBeenCalledTimes(1);
+		expect((globalThis as any).frappe.call).not.toHaveBeenCalledWith(
+			expect.objectContaining({
+				method: expect.stringContaining(".get_items"),
+			}),
+		);
+	});
+
 	it("uses the standard barcode uom even when legacy posa_uom is populated", async () => {
 		const ctx = makeContext();
 		(globalThis as any).frappe.call = vi.fn(
@@ -266,7 +346,9 @@ describe("useScanProcessor serial scan handling", () => {
 		await addScannedItemToInvoice(
 			createScannableItem({
 				stock_uom: "Nos",
-				item_barcode: [{ barcode: "BOX-001", uom: "Box", posa_uom: "Nos" }],
+				item_barcode: [
+					{ barcode: "BOX-001", uom: "Box", posa_uom: "Nos" },
+				],
 				item_uoms: [
 					{ uom: "Nos", conversion_factor: 1 },
 					{ uom: "Box", conversion_factor: 12 },

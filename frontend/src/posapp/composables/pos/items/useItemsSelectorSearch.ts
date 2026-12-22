@@ -1,9 +1,8 @@
 import _ from "lodash";
 import { shouldReloadOnSearchClear } from "../../../utils/searchUtils.js";
 import { isOffline } from "../../../../offline/index";
+import { isExactBarcodeMatch } from "./useBarcodeIndexing";
 import { resolveBooleanSetting } from "./selectorSearch/resolveBooleanSetting";
-
-declare const flt: (_value: unknown) => number;
 
 type SearchDeps = {
 	getVM?: () => any;
@@ -95,15 +94,6 @@ export const useItemsSelectorSearch = ({
 			return vm.itemsLoader.loadVisibleItems.bind(vm.itemsLoader);
 		}
 		return null;
-	};
-
-	const triggerEnterEvent = (vm: any) => {
-		if (!vm) return;
-		if (typeof vm.enter_event === "function") {
-			vm.enter_event();
-			return;
-		}
-		void enter_event();
 	};
 
 	const getCurrentSearchInput = (vm: any): string => {
@@ -202,85 +192,15 @@ export const useItemsSelectorSearch = ({
 	const enter_event = async (scannedCode?: string) => {
 		const vm = getVm();
 		if (!vm) return;
-
-		const searchTerm = scannedCode || vm.first_search;
-		await scannerInput.ensureScaleBarcodeSettings();
+		const code = String(scannedCode || getCurrentSearchInput(vm)).trim();
+		// A search response may arrive after a scan has released this field.
+		if (!code || getCurrentSearchInput(vm).trim() !== code) return;
 		const displayedItems = Array.isArray(vm.displayedItems)
 			? vm.displayedItems
 			: [];
-		if (!displayedItems.length || !searchTerm) {
-			return;
-		}
-
-		// Derive the searchable code and detect scale barcode
-		const search = get_search(searchTerm);
-		const isScaleBarcode = scannerInput.scaleBarcodeMatches(searchTerm);
-		vm.search = search;
-
-		const qty = Number(get_item_qty(searchTerm));
-		const new_item = { ...displayedItems[0] };
-		new_item.qty = flt(qty);
-		if (isScaleBarcode) {
-			new_item._barcode_qty = true;
-		}
-
-		let match = false;
-		if (Array.isArray(new_item.item_barcode)) {
-			new_item.item_barcode.forEach((element) => {
-				if (search === element.barcode) {
-					new_item.uom = element.uom;
-					match = true;
-				}
-			});
-		}
-		if (!match && new_item.barcode === search) {
-			match = true;
-		}
-		if (!match && Array.isArray(new_item.barcodes)) {
-			match = new_item.barcodes.some((bc) => String(bc) === search);
-		}
-
-		if (vm.flags && vm.flags.serial_no) {
-			new_item.to_set_serial_no = vm.flags.serial_no;
-		}
-		if (vm.flags && vm.flags.batch_no) {
-			new_item.to_set_batch_no = vm.flags.batch_no;
-		}
-
-		if (match) {
-			const fromScanner = vm.search_from_scanner;
-			if (fromScanner) {
-				vm.awaitingScanResult = true;
-			}
-
-			try {
-				await vm.add_item(new_item, { suppressNegativeWarning: true });
-				if (fromScanner) {
-					scannerInput.playScanTone("success");
-					vm.scannerLocked = false;
-					vm.pendingScanCode = "";
-				}
-			} finally {
-				if (fromScanner) {
-					vm.awaitingScanResult = false;
-				}
-			}
-
-			if (vm.flags) {
-				vm.flags.serial_no = null;
-				vm.flags.batch_no = null;
-			}
-			vm.qty = 1;
-
-			if (fromScanner) {
-				vm.search_from_scanner = false;
-			}
-
-			if (!vm.scanErrorDialog) {
-				// Clear search field after successfully adding an item
-				vm.clearSearch();
-				vm.focusItemSearch();
-			}
+		if (displayedItems.some((item) => isExactBarcodeMatch(item, code))) {
+			// All barcode additions use the same UOM, stock and outcome handling.
+			scannerInput.onBarcodeScanned(code);
 		}
 	};
 
@@ -308,10 +228,6 @@ export const useItemsSelectorSearch = ({
 		// The barcode index owns its memory threshold and large-catalog fallback.
 		if (typeof resolveItemByBarcode === "function") {
 			if (resolveItemByBarcode(trimmedQuery)) {
-				// Guard: auto-add watcher already triggered scan pipeline for this code
-				if (scannerInput?.pendingScanCode?.value === trimmedQuery) {
-					return;
-				}
 				if (typeof vm.onBarcodeScanned === "function") {
 					vm.onBarcodeScanned(trimmedQuery);
 				} else if (scannerInput?.onBarcodeScanned) {
@@ -345,8 +261,6 @@ export const useItemsSelectorSearch = ({
 
 		vm.search = trimmedQuery;
 
-		const fromScanner = vm.search_from_scanner;
-
 		if (usesLimitSearch(vm)) {
 			if (typeof runLimitSearch === "function") {
 				await runLimitSearch(trimmedQuery);
@@ -368,7 +282,6 @@ export const useItemsSelectorSearch = ({
 			if (loadVisibleItems) {
 				await loadVisibleItems(true);
 			}
-			triggerEnterEvent(vm);
 		} else {
 			// When local storage is disabled, always fetch items
 			// from the server so searches aren't limited to the
@@ -377,7 +290,6 @@ export const useItemsSelectorSearch = ({
 			if (getItems) {
 				await getItems(true);
 			}
-			triggerEnterEvent(vm);
 
 			if (vm.displayedItems && vm.displayedItems.length > 0) {
 				setTimeout(() => {
@@ -394,11 +306,8 @@ export const useItemsSelectorSearch = ({
 			}
 		}
 
-		// Clear the input only when triggered via scanner
-		if (fromScanner) {
-			vm.clearSearch();
-			vm.focusItemSearch();
-			vm.search_from_scanner = false;
+		if (getCurrentSearchInput(vm).trim() === trimmedQuery) {
+			void enter_event(trimmedQuery);
 		}
 	};
 
@@ -406,7 +315,20 @@ export const useItemsSelectorSearch = ({
 		_performSearch();
 	}, 300);
 
+	const handleBarcodeEnter = (event?: KeyboardEvent) => {
+		const vm = getVm();
+		if (!vm) return false;
+		const code = getCurrentSearchInput(vm).trim();
+		const exactMatch = Boolean(code && resolveItemByBarcode?.(code));
+		if (!scannerInput.handleSearchEnter?.(event, code, exactMatch))
+			return false;
+		search_onchange.cancel();
+		clearHighlightedSelection(vm);
+		return true;
+	};
+
 	const onEnter = (event?: KeyboardEvent) => {
+		if (handleBarcodeEnter(event)) return;
 		const vm = getVm();
 		if (!vm) return;
 
@@ -561,6 +483,7 @@ export const useItemsSelectorSearch = ({
 	return {
 		enter_event,
 		onEnter,
+		handleBarcodeEnter,
 		search_onchange,
 		_performSearch,
 		get_item_qty,

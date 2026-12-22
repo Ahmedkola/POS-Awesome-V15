@@ -124,6 +124,39 @@ export const isExactBarcodeMatch = (
 	);
 };
 
+/** Exact identifiers accepted by a completed scan; never a fuzzy search result. */
+export const isExactScanMatch = (
+	item: BarcodeIndexedItem | null | undefined,
+	code: unknown,
+): boolean => {
+	const normalized = String(code ?? "")
+		.trim()
+		.toLowerCase();
+	if (!item || !normalized) return false;
+	return (
+		isExactBarcodeMatch(item, normalized) ||
+		String(item.item_code ?? "")
+			.trim()
+			.toLowerCase() === normalized ||
+		Boolean(
+			item.serial_no_data?.some(
+				(row) =>
+					String(row?.serial_no ?? "")
+						.trim()
+						.toLowerCase() === normalized,
+			),
+		) ||
+		Boolean(
+			item.batch_no_data?.some(
+				(row) =>
+					String(row?.batch_no ?? "")
+						.trim()
+						.toLowerCase() === normalized,
+			),
+		)
+	);
+};
+
 export const findItemByExactBarcode = (
 	items: BarcodeIndexedItem[] = [],
 	code: unknown,

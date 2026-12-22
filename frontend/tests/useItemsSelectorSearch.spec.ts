@@ -9,11 +9,12 @@ const createScannerInput = () => ({
 	scaleBarcodeMatches: vi.fn(() => false),
 	onBarcodeScanned: vi.fn(),
 	handleSearchKeydown: vi.fn(() => false),
+	handleSearchEnter: vi.fn(() => false),
 	playScanTone: vi.fn(),
 });
 
 describe("useItemsSelectorSearch", () => {
-	it("uses the standard barcode uom when adding a visible barcode match", async () => {
+	it("routes a visible barcode match through the shared scan processor", async () => {
 		(globalThis as any).flt = (value: unknown) => Number(value || 0);
 		const addItem = vi.fn().mockResolvedValue(undefined);
 		const clearSearch = vi.fn();
@@ -43,17 +44,11 @@ describe("useItemsSelectorSearch", () => {
 			focusItemSearch,
 		};
 
-		const api = useItemsSelectorSearch({
-			getVM: () => vm,
-			scannerInput: createScannerInput(),
-		});
-
+		const scannerInput = createScannerInput();
+		const api = useItemsSelectorSearch({ getVM: () => vm, scannerInput });
 		await api.enter_event();
-
-		expect(addItem).toHaveBeenCalledTimes(1);
-		expect(addItem.mock.calls[0][0].uom).toBe("Box");
-		expect(clearSearch).toHaveBeenCalledTimes(1);
-		expect(focusItemSearch).toHaveBeenCalledTimes(1);
+		expect(scannerInput.onBarcodeScanned).toHaveBeenCalledWith("BOX-001");
+		expect(addItem).not.toHaveBeenCalled();
 	});
 
 	it("uses the nested integration search path for limit search enter actions", async () => {
@@ -110,6 +105,53 @@ describe("useItemsSelectorSearch", () => {
 		expect(resolveItemByBarcode).toHaveBeenCalledWith("BOX-001");
 		expect(scannerInput.onBarcodeScanned).toHaveBeenCalledWith("BOX-001");
 		expect(vm.search).toBe("");
+	});
+
+	it("does not add or clear a newer query when an older search completes", async () => {
+		let finish!: () => void;
+		const scannerInput = createScannerInput();
+		const vm = {
+			search_input: "OLD-BOX",
+			first_search: "OLD-BOX",
+			search: "",
+			storageAvailable: false,
+			get_items: vi.fn(
+				() =>
+					new Promise<void>((resolve) => {
+						finish = resolve;
+					}),
+			),
+			displayedItems: [{ item_code: "OLD", barcode: "OLD-BOX" }],
+		};
+		const api = useItemsSelectorSearch({ getVM: () => vm, scannerInput });
+		const pending = api._performSearch();
+		vm.search_input = "NEW-BOX";
+		finish();
+		await pending;
+		expect(scannerInput.onBarcodeScanned).not.toHaveBeenCalled();
+		expect(vm.search_input).toBe("NEW-BOX");
+	});
+
+	it("routes barcode Enter before a stale highlighted search result", () => {
+		const scanner = createScannerInput();
+		scanner.handleSearchEnter.mockReturnValue(true);
+		const selectHighlightedItem = vi.fn();
+		const api = useItemsSelectorSearch({
+			getVM: () => ({ search_input: "123456789012" }),
+			scannerInput: scanner,
+			itemSelection: {
+				highlightedIndex: 0,
+				selectHighlightedItem,
+				clearHighlightedItem: vi.fn(),
+			},
+		});
+		api.onEnter();
+		expect(scanner.handleSearchEnter).toHaveBeenCalledWith(
+			undefined,
+			"123456789012",
+			false,
+		);
+		expect(selectHighlightedItem).not.toHaveBeenCalled();
 	});
 
 	it("selects the highlighted item when enter is pressed in limit search mode", async () => {

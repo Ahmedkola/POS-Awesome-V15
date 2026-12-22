@@ -50,6 +50,11 @@ Check:
 - Payment screen total
 - Sales Invoice payload
 - Offline cart behavior
+- Repeated Enter-terminated numeric and alphanumeric scans while earlier additions are pending
+- Good scan → zero/insufficient-stock scan → good scan, without acknowledgement or lost focus
+- Exact barcode resolution with stale highlights, limit search, cached items and fuzzy server results
+- Barcode UOM/scale quantities, cumulative stock rejection and manual quantity-focus preference
+- Search Enter/document detector ownership, idle fallback and type-to-search injection
 
 ---
 

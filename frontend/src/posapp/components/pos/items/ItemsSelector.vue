@@ -1414,17 +1414,7 @@ const scanProcessor = useScanProcessor({
 	format_currency: itemDisplay.format_currency,
 	ratePrecision: itemDisplay.ratePrecision,
 	customer: selectedCustomer,
-	onItemAdded: () => {
-		scannerInput.pendingScanCode.value = "";
-		clearSearch();
-		itemsSelectorFocus.focusItemSearch();
-	},
-	onItemNotFound: (code) => {
-		search_input.value = code;
-		first_search.value = code;
-	},
 	stock_settings,
-	search_from_scanner_ref: scannerInput.searchFromScanner,
 });
 
 const clearSearchAndQty = () => {
@@ -1920,6 +1910,7 @@ const esc_event = () => {
 };
 const onEnter = (e) => {
 	if (props.presentation === "counter-grid-dialog") {
+		if (itemsSelectorSearch.handleBarcodeEnter(e)) return;
 		void handleCounterResultEnter(e);
 		return;
 	}

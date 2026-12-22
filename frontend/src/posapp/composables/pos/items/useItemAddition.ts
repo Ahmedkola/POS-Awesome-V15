@@ -486,6 +486,7 @@ export function useItemAddition() {
 			}
 
 			let new_item: any;
+			let addedLine: any;
 			if (index === -1 || context.new_line) {
 				new_item = getNewItem(item, context);
 				new_item._needs_update = true; // Mark new item for background update
@@ -761,6 +762,7 @@ export function useItemAddition() {
 				} else {
 					// Existing item update
 					const cur_item = context.items[index];
+					addedLine = cur_item;
 					const qtyDelta = context.isReturnInvoice
 						? -Math.abs(qtyOrOne(new_item.qty))
 						: qtyOrOne(new_item.qty);
@@ -915,6 +917,7 @@ export function useItemAddition() {
 				}
 			} else {
 				let cur_item = context.items[index];
+				addedLine = cur_item;
 				const previousQty = cur_item.qty;
 				if (context.update_items_details) {
 					cur_item._needs_update = true;
@@ -974,7 +977,10 @@ export function useItemAddition() {
 							cur_item.posa_row_id,
 							mergeIntoLine,
 						);
-					if (updatedItem) cur_item = updatedItem;
+					if (updatedItem) {
+						cur_item = updatedItem;
+						addedLine = updatedItem;
+					}
 				} else {
 					mergeIntoLine(cur_item);
 				}
@@ -1010,6 +1016,7 @@ export function useItemAddition() {
 			if (new_item) {
 				handleItemExpansion(new_item, context);
 			}
+			return addedLine || new_item || null;
 		},
 	);
 

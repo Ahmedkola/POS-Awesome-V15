@@ -61,29 +61,110 @@ describe("useScannerInput", () => {
 		expect(onScan).not.toHaveBeenCalled();
 	});
 
-	it("coalesces the same barcode while its scan pipeline is active", async () => {
-		let finishScan: (() => void) | undefined;
-		const onScan = vi.fn(
-			() =>
+	it("queues repeated and different barcodes in order while an addition is pending", async () => {
+		let finishScan!: () => void;
+		const onScan = vi
+			.fn()
+			.mockImplementationOnce(
+				() =>
+					new Promise<void>((resolve) => {
+						finishScan = resolve;
+					}),
+			)
+			.mockResolvedValue(undefined);
+		const scanner = useScannerInput({ onScan });
+		scanner.onBarcodeScanned("123456789012");
+		scanner.onBarcodeScanned("123456789012");
+		scanner.onBarcodeScanned("987654321098");
+		expect(onScan).toHaveBeenCalledTimes(1);
+		finishScan();
+		await vi.advanceTimersByTimeAsync(1);
+		expect(onScan.mock.calls.map(([code]) => code)).toEqual([
+			"123456789012",
+			"123456789012",
+			"987654321098",
+		]);
+		expect(scanner.pendingScanCode.value).toBe("");
+		expect(scanner.awaitingScanResult.value).toBe(false);
+		expect(scanner.searchFromScanner.value).toBe(false);
+	});
+
+	it("clears at acceptance and preserves the next partial scan when processing finishes", async () => {
+		let searchValue = "123456789012";
+		let finishScan!: () => void;
+		const clearSearch = vi.fn(() => {
+			searchValue = "";
+		});
+		const focusSearch = vi.fn();
+		const scanner = useScannerInput({
+			onScan: () =>
 				new Promise<void>((resolve) => {
 					finishScan = resolve;
 				}),
-		);
-		const scanner = useScannerInput({ onScan });
-
-		scanner.onBarcodeScanned("123456789012");
-		scanner.onBarcodeScanned("123456789012");
-		await vi.advanceTimersByTimeAsync(32);
-		expect(onScan).toHaveBeenCalledTimes(1);
-
-		scanner.onBarcodeScanned("123456789012");
-		await vi.advanceTimersByTimeAsync(32);
-		expect(onScan).toHaveBeenCalledTimes(1);
-
-		finishScan?.();
+			getSearchInput: () => searchValue,
+			clearSearch,
+			focusSearch,
+		});
+		scanner.onBarcodeScanned(searchValue);
+		expect(searchValue).toBe("");
+		searchValue = "98765";
+		finishScan();
 		await vi.advanceTimersByTimeAsync(1);
-		scanner.onBarcodeScanned("123456789012");
-		await vi.advanceTimersByTimeAsync(32);
+		expect(searchValue).toBe("98765");
+		expect(clearSearch).toHaveBeenCalledTimes(1);
+		expect(focusSearch).toHaveBeenCalledTimes(1);
+	});
+
+	it("uses nonmodal errors and continues the queue after an unexpected failure", async () => {
+		const onScan = vi
+			.fn()
+			.mockRejectedValueOnce(new Error("failed lookup"))
+			.mockResolvedValue(undefined);
+		const scanner = useScannerInput({ onScan });
+		scanner.onBarcodeScanned("BAD-CODE");
+		scanner.onBarcodeScanned("GOOD-CODE");
+		await vi.advanceTimersByTimeAsync(1);
 		expect(onScan).toHaveBeenCalledTimes(2);
+		expect(scanner.scanErrorDialog.value).toBe(false);
+		expect(scanner.scannerLocked.value).toBe(false);
+		expect(scanner.pendingScanCode.value).toBe("");
+	});
+
+	it("consumes Enter immediately and cancels the numeric idle detector", async () => {
+		let searchValue = "123456789012";
+		const onScan = vi.fn();
+		const scanner = useScannerInput({
+			onScan,
+			getSearchInput: () => searchValue,
+			clearSearch: () => {
+				searchValue = "";
+			},
+		});
+		scanner.handleSearchInput(searchValue);
+		const event = {
+			preventDefault: vi.fn(),
+			stopPropagation: vi.fn(),
+		} as any;
+		expect(scanner.handleSearchEnter(event, searchValue)).toBe(true);
+		await vi.advanceTimersByTimeAsync(200);
+		expect(onScan).toHaveBeenCalledTimes(1);
+		expect(event.stopPropagation).toHaveBeenCalled();
+	});
+
+	it("recognizes a short alphanumeric keyboard scan on Enter", () => {
+		let searchValue = "";
+		const onScan = vi.fn();
+		const scanner = useScannerInput({
+			onScan,
+			getSearchInput: () => searchValue,
+		});
+		for (const key of "ABC-123") {
+			scanner.handleSearchKeydown({ key } as KeyboardEvent);
+			searchValue += key;
+			scanner.handleSearchInput(searchValue);
+			now += 5;
+		}
+		expect(scanner.handleSearchEnter(undefined, searchValue)).toBe(true);
+		expect(onScan).toHaveBeenCalledWith("ABC-123");
 	});
 });
