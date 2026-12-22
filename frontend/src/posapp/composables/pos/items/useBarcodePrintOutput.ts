@@ -991,6 +991,21 @@ export function useBarcodePrintOutput() {
 		}
 	};
 
+	// Use the production print paths so validation, templates, profile currency,
+	// printer configuration and audit logging remain identical for a test copy.
+	const printTestLabel = async (items: any[], target: "browser" | "thermal" = "browser") => {
+		const first = getPrintableItems(items)[0];
+		if (!first) return;
+		const testItems = [{ ...first, qty: 1 }];
+		if (target === "browser") {
+			printLabels(testItems);
+		} else if (outputFormat.value === "zpl" || outputFormat.value === "epl") {
+			await printLabelsRawWithFallback(testItems);
+		} else {
+			await printLabelsThermalWithFallback(testItems);
+		}
+	};
+
 	const downloadPdf = (items: any[]) => {
 		if (!items.length) return;
 		const itemsToPrint = getPrintableItems(items);
@@ -1099,6 +1114,7 @@ export function useBarcodePrintOutput() {
 		getPrintWindowContent,
 		getPrintableItems,
 		printLabels,
+		printTestLabel,
 		printLabelsThermal,
 		printLabelsThermalWithFallback,
 		printLabelsRaw,

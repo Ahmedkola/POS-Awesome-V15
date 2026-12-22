@@ -176,7 +176,7 @@
 									class="pos-themed-input"
 								></v-select>
 							</v-col>
-							<v-col cols="12" md="4" class="d-flex gap-2">
+							<v-col cols="12" md="12" class="d-flex flex-wrap gap-2">
 								<v-tooltip :text="__('Preview labels before printing')" location="top">
 									<template v-slot:activator="{ props }">
 										<v-btn
@@ -211,6 +211,29 @@
 									<v-icon start class="mr-2">mdi-printer</v-icon>
 									{{ __("Print") }}
 								</v-btn>
+								<v-menu>
+									<template v-slot:activator="{ props }">
+										<v-btn
+											v-bind="props"
+											variant="outlined"
+											color="primary"
+											height="40"
+											:disabled="!items.length || testPrinting"
+											:loading="testPrinting"
+										>
+											{{ __("Test print") }}
+										</v-btn>
+									</template>
+									<v-list density="compact">
+										<v-list-subheader>{{ __("One copy of the first queued barcode") }}</v-list-subheader>
+										<v-list-item @click="testPrint('browser')" :title="__('Browser print')" />
+										<v-list-item
+											@click="testPrint('thermal')"
+											:disabled="!qzThermalAvailable"
+											:title="__('Thermal (QZ Tray)')"
+										/>
+									</v-list>
+								</v-menu>
 								<v-tooltip :text="__('Print via QZ Tray thermal printer')" location="top">
 									<template v-slot:activator="{ props }">
 										<v-btn
@@ -973,6 +996,7 @@ const {
 	printerDpi,
 	getPrintableItems,
 	printLabels,
+	printTestLabel,
 	printLabelsThermalWithFallback,
 	printLabelsRawWithFallback,
 	qzThermalAvailable,
@@ -986,6 +1010,16 @@ const {
 	rfidEpcPrefix,
 	getEpcData,
 } = printOutput;
+
+const testPrinting = ref(false);
+const testPrint = async (target: "browser" | "thermal") => {
+	testPrinting.value = true;
+	try {
+		await printTestLabel(items.value, target);
+	} finally {
+		testPrinting.value = false;
+	}
+};
 
 const thermalPrinting = ref(false);
 const importDialog = ref(false);
