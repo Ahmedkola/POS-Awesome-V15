@@ -35,8 +35,9 @@ const renderMenu = (
 		props: {
 			rateInfo,
 			currencySymbol: (currency: string) => currency,
-			formatCurrency: (value: number) => value.toFixed(2),
-			ratePrecision: () => 2,
+			formatCurrency: (value: number, _currency: string, precision: number) =>
+				value.toFixed(precision),
+			ratePrecision: (value: number) => Math.max(2, String(value).split(".")[1]?.length || 0),
 		},
 		global: {
 			components: {
@@ -76,6 +77,16 @@ describe("rate info menu", () => {
 	});
 	it("labels missing cost instead of displaying a false zero", () => {
 		expect(renderMenu(true, null).text()).toContain("Cost unavailable");
+	});
+	it("rounds cost display to two decimals while preserving purchase rate precision", () => {
+		const rows = renderMenu(true, 14.090166667, {
+			rate: 150.12345,
+			currency: "USD",
+			uom: "Box",
+			source: "purchase_receipt",
+		}).findAll(".item-rate-info-row");
+		expect(rows[2].find(".item-rate-info-row__value").text()).toBe("OMR 14.09 / Pair");
+		expect(rows[1].text()).toContain("USD 150.12345 / Box");
 	});
 	it("labels supplier prices separately and preserves purchase currency and UOM", () => {
 		const rows = renderMenu(true, 14.94, {

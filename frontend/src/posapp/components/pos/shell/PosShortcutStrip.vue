@@ -13,12 +13,8 @@ import { computed } from "vue";
 const props = defineProps<{ rateEditingEnabled: boolean; inline?: boolean }>();
 const __ = window.__ || ((value: string) => value);
 const shortcuts = computed(() => [
-	{ keys: "↑ ↓", label: "Move between items" },
-	{ keys: "Enter", label: props.rateEditingEnabled ? "Add / Qty → Rate → Search" : "Add / Qty → Search" },
-	{ keys: "Tab", label: "Next field" },
 	{ keys: "F2", label: "Item search" },
 	{ keys: "F3", label: "Quantity" },
-	{ keys: "Alt+U", label: "UOM" },
 	...(props.rateEditingEnabled ? [{ keys: "F10", label: "Rate" }] : []),
 	{ keys: "F9", label: "Payment" },
 	{ keys: "F12", label: "Item details" },

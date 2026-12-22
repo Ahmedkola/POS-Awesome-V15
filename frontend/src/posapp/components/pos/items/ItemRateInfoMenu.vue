@@ -75,7 +75,7 @@ const formatValue = (info: ItemRateInfoEntry) => {
 		return __("Not available");
 	}
 	const currency = info.currency || "";
-	const precision = props.ratePrecision(info.rate || 0);
+	const precision = info.key === "cost" ? 2 : props.ratePrecision(info.rate || 0);
 	const formatted = props.formatCurrency(info.rate, currency, precision);
 	const symbol = currency ? props.currencySymbol(currency) : "";
 	const uom = info.uom ? ` / ${info.uom}` : "";
