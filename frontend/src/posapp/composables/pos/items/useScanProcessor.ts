@@ -1,5 +1,4 @@
 import { ref, type Ref, type ComputedRef } from "vue";
-import { useToastStore } from "../../../stores/toastStore";
 import { perfMarkStart, perfMarkEnd } from "../../../utils/perf";
 import {
 	formatStockShortageError,
@@ -91,7 +90,6 @@ export function useScanProcessor(context: ScanProcessorContext) {
 		scannerInput,
 		searchCache,
 		eventBus,
-		float_precision,
 		blockSaleBeyondAvailableQty,
 		// exchange_rate,
 		format_currency,
@@ -99,7 +97,6 @@ export function useScanProcessor(context: ScanProcessorContext) {
 		// customer,
 	} = context;
 
-	const toastStore = useToastStore();
 	// const uiStore = useUIStore();
 
 	const awaitingScanResult = ref(false);
@@ -371,38 +368,6 @@ export function useScanProcessor(context: ScanProcessorContext) {
 			});
 			if (typeof scannerInput.playScanTone === "function") {
 				scannerInput.playScanTone("success");
-			}
-
-			// Show success message
-			const itemName =
-				newItem.item_name ||
-				newItem.item_code ||
-				scannedCode ||
-				__("Item");
-			const rawPrecision = Number(float_precision.value);
-			const precision = Number.isInteger(rawPrecision)
-				? Math.min(Math.max(rawPrecision, 0), 6)
-				: 2;
-			const displayQty = Number.isInteger(requestedQty)
-				? requestedQty
-				: Number(requestedQty.toFixed(precision));
-
-			if (eventBus && eventBus.emit) {
-				toastStore.show({
-					title: __("Item {0} added to invoice", [itemName]),
-					summary: __("Items added to invoice"),
-					detail: __("{0} (Qty: {1})", [itemName, displayQty]),
-					color: "success",
-					key: "invoice-item-added",
-				});
-			} else if (typeof frappe !== "undefined" && frappe.show_alert) {
-				frappe.show_alert(
-					{
-						message: `Added: ${itemName}`,
-						indicator: "green",
-					},
-					3,
-				);
 			}
 
 			// Input cleanup belongs to scan acceptance, never asynchronous completion.
