@@ -11,7 +11,7 @@
 .posa-cart-table {
 	border-radius: var(--pos-radius-md);
 	overflow: hidden;
-	box-shadow: var(--pos-elevation-1);
+	box-shadow: none;
 	border: 1px solid var(--pos-border);
 	height: 100%;
 	width: 100%;
@@ -93,7 +93,7 @@
 	background: var(--pos-hover-bg);
 }
 
-.posa-items-table-container--counter-grid .posa-cart-table tbody tr:hover > td {
+.posa-items-table-container--counter-grid .posa-cart-table tbody tr.posa-cart-item-row:hover > td {
 	background: var(--pos-hover-bg);
 }
 
@@ -184,7 +184,7 @@
 	color: var(--pos-text-primary);
 }
 
-.posa-cart-table--counter-grid tbody tr:hover > td {
+.posa-cart-table--counter-grid tbody tr.posa-cart-item-row:hover > td {
 	background: var(--pos-hover-bg);
 }
 
@@ -252,14 +252,7 @@
 	gap: 12px;
 	text-align: center;
 	color: var(--pos-text-primary);
-	background: var(--pos-surface-raised);
-	background:
-		radial-gradient(
-			circle at top,
-			color-mix(in srgb, var(--pos-primary-container) 58%, transparent),
-			transparent 55%
-		),
-		var(--pos-surface-raised);
+	background: var(--pos-surface);
 }
 
 .posa-cart-empty-state__icon-wrap {
@@ -438,18 +431,18 @@
 	box-sizing: border-box;
 }
 
-.posa-cart-table:not(.posa-cart-table--counter-grid) tbody tr > td:first-child {
+.posa-cart-table:not(.posa-cart-table--counter-grid) tbody tr.posa-cart-item-row > td:first-child {
 	box-shadow: inset 3px 0 0 transparent;
 	transition:
 		background-color 120ms ease,
 		box-shadow 120ms ease;
 }
 
-.posa-cart-table:not(.posa-cart-table--counter-grid) tbody tr:hover > td {
+.posa-cart-table:not(.posa-cart-table--counter-grid) tbody tr.posa-cart-item-row:hover > td {
 	background: var(--pos-table-row-hover);
 }
 
-.posa-cart-table:not(.posa-cart-table--counter-grid) tbody tr:hover > td:first-child {
+.posa-cart-table:not(.posa-cart-table--counter-grid) tbody tr.posa-cart-item-row:hover > td:first-child {
 	box-shadow: inset 3px 0 0 var(--pos-primary);
 }
 
