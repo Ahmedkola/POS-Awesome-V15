@@ -94,8 +94,8 @@
 			:items="displayItems"
 			show-expand
 			item-value="posa_row_id"
-			class="posa-cart-table elevation-2 pos-themed-card"
-			:class="[tableClasses, { 'posa-cart-table--counter-grid': counterGrid }]"
+			class="posa-cart-table pos-themed-card"
+			:class="[tableClasses, { 'posa-cart-table--counter-grid': counterGrid, 'posa-cart-table--empty': !displayItems.length }]"
 			:items-per-page="virtualScrollConfig.itemsPerPage"
 			:item-height="virtualScrollConfig.itemHeight"
 			:buffer-size="virtualScrollConfig.bufferSize"
@@ -1368,6 +1368,22 @@ defineExpose({
 </style>
 
 <style scoped>
+/* Fill the existing panel without affecting populated virtual row heights. */
+.posa-cart-table {
+	flex: 1 0 auto;
+}
+
+.posa-cart-table--empty :deep(.v-table__wrapper > table) {
+	height: 100%;
+	min-height: 320px;
+}
+
+.posa-cart-table--empty :deep(.v-table__wrapper > table > tbody > tr > td) {
+	padding: 0;
+	border: 0;
+	background: var(--pos-surface);
+}
+
 /* Scoped styles for ItemsTable component specific logic */
 .posa-items-table-container {
 	position: relative;

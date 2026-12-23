@@ -19,7 +19,7 @@ describe("Cart and payment visual hierarchy", () => {
 		);
 
 		expect(cartStyles).toContain(
-			".posa-cart-table:not(.posa-cart-table--counter-grid) tbody tr:hover > td:first-child",
+			".posa-cart-table:not(.posa-cart-table--counter-grid) tbody tr.posa-cart-item-row:hover > td:first-child",
 		);
 		expect(cartStyles).toContain(
 			"box-shadow: inset 3px 0 0 var(--pos-primary)",

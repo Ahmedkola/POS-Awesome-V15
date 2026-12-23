@@ -2473,7 +2473,9 @@ export default {
 }
 
 :deep(.items-table-wrapper .posa-items-table-container) {
-	flex: 0 0 auto;
+	display: flex;
+	flex-direction: column;
+	flex: 1 0 auto;
 	min-height: 320px;
 	height: auto !important;
 	max-height: none !important;
