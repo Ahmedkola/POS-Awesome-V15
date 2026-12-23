@@ -70,7 +70,7 @@ describe("qzTray service", () => {
 		window.localStorage.clear();
 		qzMock.setActive(false);
 		qzMock.posProfile.value = null;
-		qzMock.findPrinters.mockResolvedValue([]);
+		qzMock.findPrinters.mockResolvedValue(["Default", "Manual", "Registered", "Profile Printer", "Receipt Printer"]);
 		(globalThis as any).frappe = {
 			call: vi.fn(),
 		};
@@ -242,11 +242,11 @@ describe("qzTray service", () => {
 
 		expect(qzMock.createConfig).toHaveBeenCalledWith(
 			"Profile Printer",
-			expect.any(Object),
+			expect.objectContaining({ size: { width: 80, height: null } }),
 		);
 	});
 
-	it("falls back to the first discovered printer when no override or profile default exists", async () => {
+	it("does not select a discovered printer without explicit configuration", async () => {
 		qzMock.setActive(true);
 		qzMock.findPrinters.mockResolvedValue(["Printer A", "Printer B"]);
 
@@ -254,7 +254,32 @@ describe("qzTray service", () => {
 
 		await qzTray.findQzPrinters();
 
-		expect(qzTray.selectedQzPrinter.value).toBe("Printer A");
+		expect(qzTray.selectedQzPrinter.value).toBe("");
+		await expect(qzTray.prepareQzPrinter()).rejects.toThrow(/No QZ printer selected/);
+	});
+
+	it("rejects missing configured printers for HTML and raw jobs without selecting another device", async () => {
+		qzMock.setActive(true);
+		qzMock.findPrinters.mockResolvedValue(["Barcode Printer"]);
+		const service = await import("../src/posapp/services/qzTray");
+		service.setSelectedQzPrinter("Receipt Printer");
+		await service.findQzPrinters();
+		expect(service.selectedQzPrinter.value).toBe("Receipt Printer");
+		expect(service.resolveProfilePrinterName("Missing Profile Printer", ["Barcode Printer"])).toBe("Missing Profile Printer");
+		await expect(service.printHtmlViaQz("<p>Receipt</p>")).rejects.toThrow(/receipt printer is unavailable.*Receipt Printer/);
+		await expect(service.sendRawToQz("receipt", "Receipt Printer")).rejects.toThrow(/receipt printer is unavailable/);
+		expect(qzMock.createConfig).not.toHaveBeenCalled();
+		expect(qzMock.print).not.toHaveBeenCalled();
+	});
+
+	it("does not treat fuzzy matches or failed discovery as an available printer", async () => {
+		qzMock.setActive(true);
+		const service = await import("../src/posapp/services/qzTray");
+		qzMock.findPrinters.mockResolvedValue(["Receipt Printer Copy"]);
+		await expect(service.prepareQzPrinter("Receipt Printer")).rejects.toThrow(/unavailable/);
+		qzMock.findPrinters.mockRejectedValueOnce(new Error("Discovery failed"));
+		await expect(service.prepareQzPrinter("Receipt Printer")).rejects.toThrow(/unavailable/);
+		expect(qzMock.print).not.toHaveBeenCalled();
 	});
 
 	it("sends raw printer commands using QZ command format", async () => {
@@ -263,7 +288,7 @@ describe("qzTray service", () => {
 
 		const qzTray = await import("../src/posapp/services/qzTray");
 
-		await qzTray.sendRawToQz("\x1B@Hello\n");
+		await qzTray.sendRawToQz("\x1B@Hello\n", "Receipt Printer");
 
 		expect(qzMock.print).toHaveBeenCalledWith(
 			expect.objectContaining({ printer: "Receipt Printer" }),

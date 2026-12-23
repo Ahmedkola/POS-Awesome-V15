@@ -214,32 +214,16 @@ function setResolvedQzPrinter(name: string) {
 	selectedQzPrinter.value = name || "";
 }
 
-function resolvePreferredPrinter(printers: string[]) {
-	const saved = getSavedPrinterName();
-	if (saved && printers.includes(saved)) {
-		return saved;
-	}
-
-	const profileDefault = getProfileDefaultPrinterName();
-	if (profileDefault && printers.includes(profileDefault)) {
-		return profileDefault;
-	}
-
-	if (selectedQzPrinter.value && printers.includes(selectedQzPrinter.value)) {
-		return selectedQzPrinter.value;
-	}
-
-	return printers[0] || "";
+function resolvePreferredPrinter(_printers: string[]) {
+	// Discovery must never replace a configured device with a different printer.
+	return getSavedPrinterName() || getProfileDefaultPrinterName() || selectedQzPrinter.value || "";
 }
 
 export function resolveProfilePrinterName(
 	profilePrinterName: string | undefined,
 	printers: string[],
 ): string {
-	if (profilePrinterName && printers.includes(profilePrinterName)) {
-		return profilePrinterName;
-	}
-	return resolvePreferredPrinter(printers);
+	return profilePrinterName || resolvePreferredPrinter(printers);
 }
 
 function setupSecurity() {
@@ -568,7 +552,7 @@ export async function prepareQzPrinter(
 		}
 	}
 
-	let printer =
+	const printer =
 		printerName ||
 		(!localOnly && (await terminalPrinter(profile ?? undefined))) ||
 		profile?.posa_qz_printer_name ||
@@ -576,16 +560,20 @@ export async function prepareQzPrinter(
 		getProfileDefaultPrinterName() ||
 		selectedQzPrinter.value;
 	if (!printer) {
-		const printers = await findQzPrinters();
-		if (printers[0]) {
-			printer = printers[0];
-			setResolvedQzPrinter(printers[0]);
-		}
+		throw new QzPrinterUnavailableError(
+			translate("No QZ printer selected. Open Printer Setup and select the receipt printer."),
+		);
 	}
 
-	if (!printer) {
+	try {
+		const found = await qz.printers.find();
+		const available = Array.isArray(found) ? found : found ? [String(found)] : [];
+		if (!available.includes(printer)) {
+			throw new Error("Printer not found");
+		}
+	} catch {
 		throw new QzPrinterUnavailableError(
-			translate("No QZ printer selected."),
+			`${translate("Configured receipt printer is unavailable")}: ${printer}. ${translate("Check its connection and Printer Setup, then retry.")}`,
 		);
 	}
 
